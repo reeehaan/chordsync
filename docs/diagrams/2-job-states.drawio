@@ -1,0 +1,81 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" type="device">
+  <diagram name="2 Job states" id="2-job-states">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1200" pageHeight="420" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="2 · Job states" style="text;html=1;align=left;verticalAlign=top;fontSize=20;fontStyle=1;fontColor=#18202C;" vertex="1" parent="1">
+          <mxGeometry x="40" y="10" width="1200" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="Stored in DynamoDB. Every change is a conditional write that names the expected state, so two workers, or a worker and a cancel, never both win." style="text;html=1;align=left;verticalAlign=top;fontSize=12;fontColor=#586273;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="40" y="42" width="1200" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="awaiting" value="awaiting_upload" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C8696;fontColor=#18202C;fontFamily=Courier New;arcSize=50;" vertex="1" parent="1">
+          <mxGeometry x="40" y="140" width="170" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="validating" value="validating" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C8696;fontColor=#18202C;fontFamily=Courier New;arcSize=50;" vertex="1" parent="1">
+          <mxGeometry x="260" y="140" width="170" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="queued" value="queued" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C8696;fontColor=#18202C;fontFamily=Courier New;arcSize=50;" vertex="1" parent="1">
+          <mxGeometry x="480" y="140" width="170" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="processing" value="processing" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C8696;fontColor=#18202C;fontFamily=Courier New;arcSize=50;" vertex="1" parent="1">
+          <mxGeometry x="700" y="140" width="170" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="completed" value="completed" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DCEFEC;strokeColor=#1D7A72;fontColor=#1D7A72;fontFamily=Courier New;fontSize=12;arcSize=50;" vertex="1" parent="1">
+          <mxGeometry x="920" y="140" width="180" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="expired" value="expired" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF1F5;strokeColor=#7C8696;fontColor=#586273;fontFamily=Courier New;arcSize=50;" vertex="1" parent="1">
+          <mxGeometry x="40" y="300" width="170" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="failed" value="failed" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF1F5;strokeColor=#7C8696;fontColor=#586273;fontFamily=Courier New;arcSize=50;" vertex="1" parent="1">
+          <mxGeometry x="480" y="300" width="170" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="cancelled" value="cancelled" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF1F5;strokeColor=#7C8696;fontColor=#586273;fontFamily=Courier New;arcSize=50;" vertex="1" parent="1">
+          <mxGeometry x="920" y="300" width="180" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="e0" value="confirm" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#7C8696;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="awaiting" target="validating">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" value="file passes" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#7C8696;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="validating" target="queued">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" value="worker claims" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#7C8696;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="queued" target="processing">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" value="published" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#7C8696;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="processing" target="completed">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" value="link expired, nothing stored" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#7C8696;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="awaiting" target="expired">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" value="bad file" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#7C8696;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="validating" target="failed">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="345" y="323" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e6" value="error" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#7C8696;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="processing" target="failed">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="785" y="323" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e7" value="retry if attempts left" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#A8641C;fontColor=#A8641C;fontStyle=1;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="failed" target="queued">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" value="cancel" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#7C8696;exitX=1;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="processing" target="cancelled">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="870" y="250" />
+              <mxPoint x="1010" y="250" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

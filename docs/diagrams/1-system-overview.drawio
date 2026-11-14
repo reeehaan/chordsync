@@ -1,0 +1,183 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" type="device">
+  <diagram name="1 System overview" id="1-system-overview">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1520" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="1 · ChordSync system overview" style="text;html=1;align=left;verticalAlign=top;fontSize=20;fontStyle=1;fontColor=#18202C;" vertex="1" parent="1">
+          <mxGeometry x="40" y="10" width="1200" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="The numbers on the arrows follow one song; the list at the bottom explains each step. Dashed arrows are best-effort nudges; a scheduled check recovers if one is lost." style="text;html=1;align=left;verticalAlign=top;fontSize=12;fontColor=#586273;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="40" y="42" width="1200" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="phone" value="Phone · Flutter app" style="rounded=1;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#7C8696;dashed=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=4;fontStyle=1;fontSize=12;fontColor=#586273;arcSize=3;" vertex="1" parent="1">
+          <mxGeometry x="40" y="110" width="260" height="620" as="geometry" />
+        </mxCell>
+        <mxCell id="upload" value="&lt;b&gt;Upload screen&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot; color=&quot;#586273&quot;&gt;pick WAV / MP3 / M4A, title&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C8696;fontColor=#18202C;align=left;spacingLeft=10;verticalAlign=middle;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="60" y="160" width="220" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="poller" value="&lt;b&gt;Job poller&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot; color=&quot;#586273&quot;&gt;every 1 s, up to 15 min&lt;/font&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot; color=&quot;#586273&quot;&gt;backoff 2–30 s on errors&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C8696;fontColor=#18202C;align=left;spacingLeft=10;verticalAlign=middle;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="60" y="270" width="220" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="library" value="&lt;b&gt;Saved songs&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot; color=&quot;#586273&quot;&gt;analyzed_sessions/sessions.json&lt;/font&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot; color=&quot;#586273&quot;&gt;+ the phone's own audio copy&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C8696;fontColor=#18202C;align=left;spacingLeft=10;verticalAlign=middle;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="60" y="390" width="220" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="practice" value="&lt;b&gt;Practice screen&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot; color=&quot;#586273&quot;&gt;audio position drives chords,&lt;/font&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot; color=&quot;#586273&quot;&gt;beat dots and lyric highlight&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C8696;fontColor=#18202C;align=left;spacingLeft=10;verticalAlign=middle;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="60" y="510" width="220" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="signin" value="&lt;b&gt;Sign-in&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot; color=&quot;#586273&quot;&gt;email code&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C8696;fontColor=#18202C;align=left;spacingLeft=10;verticalAlign=middle;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="60" y="630" width="220" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="aws" value="AWS · ap-southeast-1 · all defined in Terraform" style="rounded=1;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#7C8696;dashed=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=4;fontStyle=1;fontSize=12;fontColor=#586273;arcSize=3;" vertex="1" parent="1">
+          <mxGeometry x="360" y="110" width="920" height="730" as="geometry" />
+        </mxCell>
+        <mxCell id="apigw" value="&lt;b&gt;API Gateway&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot; color=&quot;#586273&quot;&gt;HTTP API, throttled&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C8696;fontColor=#18202C;align=left;spacingLeft=10;verticalAlign=middle;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="390" y="160" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="api" value="&lt;b&gt;API Lambda&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot; color=&quot;#586273&quot;&gt;FastAPI container image&lt;/font&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot; color=&quot;#586273&quot;&gt;jobs, signed uploads,&lt;/font&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot; color=&quot;#586273&quot;&gt;file checks, results&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C8696;fontColor=#18202C;align=left;spacingLeft=10;verticalAlign=middle;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="390" y="280" width="200" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="cognito" value="&lt;b&gt;Cognito&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot; color=&quot;#586273&quot;&gt;user pool, email codes&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C8696;fontColor=#18202C;align=left;spacingLeft=10;verticalAlign=middle;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="390" y="630" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="ses" value="&lt;b&gt;SES&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot; color=&quot;#586273&quot;&gt;sends the sign-in codes&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C8696;fontColor=#18202C;align=left;spacingLeft=10;verticalAlign=middle;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="390" y="750" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="s3" value="&lt;b&gt;S3 artifacts bucket&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot; color=&quot;#586273&quot;&gt;jobs/&amp;lt;id&amp;gt;/source/input.*&lt;/font&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot; color=&quot;#586273&quot;&gt;jobs/&amp;lt;id&amp;gt;/playback/audio.mp3&lt;/font&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot; color=&quot;#586273&quot;&gt;jobs/&amp;lt;id&amp;gt;/results/timeline.json&lt;/font&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot; color=&quot;#586273&quot;&gt;models/ (model release)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C8696;fontColor=#18202C;align=left;spacingLeft=10;verticalAlign=middle;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="700" y="160" width="230" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="ddb" value="&lt;b&gt;DynamoDB&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot; color=&quot;#586273&quot;&gt;jobs: state, ETag, file keys&lt;/font&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot; color=&quot;#586273&quot;&gt;profiles&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C8696;fontColor=#18202C;align=left;spacingLeft=10;verticalAlign=middle;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="700" y="360" width="230" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="sqs" value="&lt;b&gt;SQS&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot; color=&quot;#586273&quot;&gt;analysis queue + dead-letter queue&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C8696;fontColor=#18202C;align=left;spacingLeft=10;verticalAlign=middle;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="700" y="510" width="230" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="cw" value="&lt;b&gt;CloudWatch + SNS&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot; color=&quot;#586273&quot;&gt;logs from every service,&lt;/font&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot; color=&quot;#586273&quot;&gt;6 alarms, email alerts&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C8696;fontColor=#18202C;align=left;spacingLeft=10;verticalAlign=middle;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="700" y="670" width="230" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="ecr" value="&lt;b&gt;ECR&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot; color=&quot;#586273&quot;&gt;api and worker images&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C8696;fontColor=#18202C;align=left;spacingLeft=10;verticalAlign=middle;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1020" y="160" width="230" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="worker" value="&lt;b&gt;Analysis worker&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot; color=&quot;#586273&quot;&gt;ECS Fargate · 4 vCPU · 16 GB · ARM64&lt;/font&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot; color=&quot;#586273&quot;&gt;one song at a time&lt;/font&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot; color=&quot;#586273&quot;&gt;waits 120 s, then lingers 300 s&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C8696;fontColor=#18202C;align=left;spacingLeft=10;verticalAlign=middle;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1020" y="280" width="230" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="disp" value="&lt;b&gt;Dispatcher Lambda&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot; color=&quot;#586273&quot;&gt;starts at most one worker&lt;/font&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot; color=&quot;#586273&quot;&gt;reads queue counters only&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C8696;fontColor=#18202C;align=left;spacingLeft=10;verticalAlign=middle;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1020" y="510" width="230" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="eb" value="&lt;b&gt;EventBridge&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot; color=&quot;#586273&quot;&gt;scheduled reconcile&lt;/font&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot; color=&quot;#586273&quot;&gt;+ failed-task rule&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C8696;fontColor=#18202C;align=left;spacingLeft=10;verticalAlign=middle;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1020" y="670" width="230" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="lrclib" value="&lt;b&gt;LRCLIB&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot; color=&quot;#586273&quot;&gt;public lyrics API&lt;/font&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot; color=&quot;#586273&quot;&gt;plain + timed lyrics&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C8696;fontColor=#18202C;align=center;verticalAlign=middle;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1320" y="285" width="170" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="e0" value="1 · 6" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#7C8696;exitX=1;exitY=0.3;exitDx=0;exitDy=0;entryX=0;entryY=0.3;entryDx=0;entryDy=0;" edge="1" parent="1" source="upload" target="apigw">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" value="token check" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#7C8696;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="apigw" target="api">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" value="5" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#7C8696;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0;entryY=0.3;entryDx=0;entryDy=0;" edge="1" parent="1" source="upload" target="s3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="170" y="140" />
+              <mxPoint x="660" y="140" />
+              <mxPoint x="660" y="196" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e3" value="4 · 7" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#7C8696;exitX=1;exitY=0.2;exitDx=0;exitDy=0;entryX=0;entryY=0.8;entryDx=0;entryDy=0;" edge="1" parent="1" source="api" target="s3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="645" y="298" />
+              <mxPoint x="645" y="256" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e4" value="2 · 8" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#7C8696;exitX=1;exitY=0.6;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="api" target="ddb">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="620" y="334" />
+              <mxPoint x="620" y="395" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e5" value="9" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#7C8696;exitX=0.6;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="api" target="sqs">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="510" y="540" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e6" value="3 · 10" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#7C8696;dashed=1;exitX=0.4;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="api" target="disp">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="470" y="605" />
+              <mxPoint x="985" y="605" />
+              <mxPoint x="985" y="545" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e7" value="reconcile" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#7C8696;dashed=1;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="eb" target="disp">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" value="11" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#7C8696;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="disp" target="worker">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e9" value="image" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#7C8696;dashed=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="ecr" target="worker">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e10" value="14 · 16" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#7C8696;exitX=0;exitY=0.2;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="worker" target="s3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="990" y="298" />
+              <mxPoint x="990" y="220" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e11" value="13 · 17" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#7C8696;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="worker" target="ddb">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="955" y="325" />
+              <mxPoint x="955" y="395" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e12" value="12" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#7C8696;exitX=0;exitY=0.75;exitDx=0;exitDy=0;entryX=1;entryY=0.33;entryDx=0;entryDy=0;" edge="1" parent="1" source="worker" target="sqs">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="975" y="347.5" />
+              <mxPoint x="975" y="529.8" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e13" value="0" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#7C8696;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="worker" target="lrclib">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e14" value="18 · 19" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#7C8696;exitX=1;exitY=0.36;exitDx=0;exitDy=0;entryX=0;entryY=0.8;entryDx=0;entryDy=0;" edge="1" parent="1" source="poller" target="apigw">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="340" y="295.2" />
+              <mxPoint x="340" y="208" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e15" value="save" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#7C8696;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="poller" target="library">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e16" value="open" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#7C8696;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="library" target="practice">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e17" value="sign in" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#7C8696;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="signin" target="cognito">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e18" value="code" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#7C8696;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cognito" target="ses">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="steps" value="&lt;b&gt;Steps&lt;/b&gt;&lt;table style=&quot;margin-top:6px;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;vertical-align:top;padding-right:18px&quot;&gt;&lt;b&gt;0&lt;/b&gt;&amp;nbsp;&amp;nbsp;worker looks up reference lyrics at LRCLIB (HTTPS)&lt;br&gt;&lt;b&gt;1&lt;/b&gt;&amp;nbsp;&amp;nbsp;phone: POST /analysis/jobs with title, file name, size&lt;br&gt;&lt;b&gt;2&lt;/b&gt;&amp;nbsp;&amp;nbsp;API saves a new job: AWAITING_UPLOAD&lt;br&gt;&lt;b&gt;3&lt;/b&gt;&amp;nbsp;&amp;nbsp;API nudges the dispatcher: an upload has started&lt;br&gt;&lt;b&gt;4&lt;/b&gt;&amp;nbsp;&amp;nbsp;API signs one PUT to S3 (valid 600 s)&lt;/td&gt;&lt;td style=&quot;vertical-align:top;padding-right:18px&quot;&gt;&lt;b&gt;5&lt;/b&gt;&amp;nbsp;&amp;nbsp;phone uploads the audio straight to S3&lt;br&gt;&lt;b&gt;6&lt;/b&gt;&amp;nbsp;&amp;nbsp;phone: POST …/confirm-upload&lt;br&gt;&lt;b&gt;7&lt;/b&gt;&amp;nbsp;&amp;nbsp;API inspects the stored file: format, ≤ 25 MB, ≤ 10 min&lt;br&gt;&lt;b&gt;8&lt;/b&gt;&amp;nbsp;&amp;nbsp;job VALIDATING → QUEUED, ETag and length saved&lt;br&gt;&lt;b&gt;9&lt;/b&gt;&amp;nbsp;&amp;nbsp;API sends the job message to SQS&lt;/td&gt;&lt;td style=&quot;vertical-align:top;padding-right:18px&quot;&gt;&lt;b&gt;10&lt;/b&gt;&amp;nbsp;&amp;nbsp;API nudges the dispatcher: a job was queued&lt;br&gt;&lt;b&gt;11&lt;/b&gt;&amp;nbsp;&amp;nbsp;dispatcher calls ECS RunTask if no worker runs&lt;br&gt;&lt;b&gt;12&lt;/b&gt;&amp;nbsp;&amp;nbsp;worker receives the message&lt;br&gt;&lt;b&gt;13&lt;/b&gt;&amp;nbsp;&amp;nbsp;worker claims the job: QUEUED → PROCESSING&lt;br&gt;&lt;b&gt;14&lt;/b&gt;&amp;nbsp;&amp;nbsp;worker reads the source (ETag must match) and models&lt;/td&gt;&lt;td style=&quot;vertical-align:top;padding-right:18px&quot;&gt;&lt;b&gt;15&lt;/b&gt;&amp;nbsp;&amp;nbsp;worker runs the 8 analysis stages (file 3)&lt;br&gt;&lt;b&gt;16&lt;/b&gt;&amp;nbsp;&amp;nbsp;worker writes audio.mp3 and timeline.json&lt;br&gt;&lt;b&gt;17&lt;/b&gt;&amp;nbsp;&amp;nbsp;job marked COMPLETED&lt;br&gt;&lt;b&gt;18&lt;/b&gt;&amp;nbsp;&amp;nbsp;phone polls the job every second&lt;br&gt;&lt;b&gt;19&lt;/b&gt;&amp;nbsp;&amp;nbsp;phone downloads the timeline from /result&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#FFF8E6;strokeColor=#C9B37A;fontColor=#18202C;align=left;spacingLeft=8;spacingRight=8;verticalAlign=top;spacingTop=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="40" y="870" width="1440" height="130" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

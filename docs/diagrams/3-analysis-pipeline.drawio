@@ -1,0 +1,192 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" type="device">
+  <diagram name="3 Analysis pipeline" id="3-analysis-pipeline">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="3 · Worker analysis stages" style="text;html=1;align=left;verticalAlign=top;fontSize=20;fontStyle=1;fontColor=#18202C;" vertex="1" parent="1">
+          <mxGeometry x="40" y="10" width="1200" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="Each stage is its own process with its own time limit and writes one file (teal). Numbers give the order the stages run in." style="text;html=1;align=left;verticalAlign=top;fontSize=12;fontColor=#586273;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="40" y="42" width="1200" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="input" value="input.mp3 from S3" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DCEFEC;strokeColor=#1D7A72;fontColor=#1D7A72;fontFamily=Courier New;fontSize=12;arcSize=50;" vertex="1" parent="1">
+          <mxGeometry x="60" y="108" width="190" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="lookup" value="&lt;b&gt;0  Lyrics lookup&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot; color=&quot;#586273&quot;&gt;LRCLIB, by tags or the file name&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C8696;fontColor=#18202C;align=left;spacingLeft=10;verticalAlign=middle;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="680" y="100" width="300" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="ref" value="reference: plain / timed lines" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DCEFEC;strokeColor=#1D7A72;fontColor=#1D7A72;fontFamily=Courier New;fontSize=12;arcSize=50;" vertex="1" parent="1">
+          <mxGeometry x="700" y="190" width="260" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="pre" value="&lt;b&gt;1  Preprocess&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot; color=&quot;#586273&quot;&gt;FFmpeg, local files only&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C8696;fontColor=#18202C;align=left;spacingLeft=10;verticalAlign=middle;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="50" y="180" width="210" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="wav" value="audio.wav · mono 44.1 kHz" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DCEFEC;strokeColor=#1D7A72;fontColor=#1D7A72;fontFamily=Courier New;fontSize=12;arcSize=50;" vertex="1" parent="1">
+          <mxGeometry x="40" y="266" width="230" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="chords" value="&lt;b&gt;2  Chords&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot; color=&quot;#586273&quot;&gt;BTC · 12 major, 12 minor, none&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C8696;fontColor=#18202C;align=left;spacingLeft=10;verticalAlign=middle;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="20" y="344" width="210" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="beats" value="&lt;b&gt;3  Beats and bars&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot; color=&quot;#586273&quot;&gt;madmom · 3 or 4 beats a bar&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C8696;fontColor=#18202C;align=left;spacingLeft=10;verticalAlign=middle;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="260" y="344" width="210" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="sep" value="&lt;b&gt;4  Split the vocals&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot; color=&quot;#586273&quot;&gt;Demucs htdemucs · 2 stems&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C8696;fontColor=#18202C;align=left;spacingLeft=10;verticalAlign=middle;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="500" y="344" width="210" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="chordsj" value="chords.json" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DCEFEC;strokeColor=#1D7A72;fontColor=#1D7A72;fontFamily=Courier New;fontSize=12;arcSize=50;" vertex="1" parent="1">
+          <mxGeometry x="40" y="430" width="170" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="beatsj" value="beats.json" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DCEFEC;strokeColor=#1D7A72;fontColor=#1D7A72;fontFamily=Courier New;fontSize=12;arcSize=50;" vertex="1" parent="1">
+          <mxGeometry x="280" y="430" width="170" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="voc" value="vocals.wav" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DCEFEC;strokeColor=#1D7A72;fontColor=#1D7A72;fontFamily=Courier New;fontSize=12;arcSize=50;" vertex="1" parent="1">
+          <mxGeometry x="475" y="430" width="130" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="inst" value="no_vocals.wav" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DCEFEC;strokeColor=#1D7A72;fontColor=#1D7A72;fontFamily=Courier New;fontSize=12;arcSize=50;" vertex="1" parent="1">
+          <mxGeometry x="615" y="430" width="150" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="ext" value="&lt;b&gt;5  Chord colours&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot; color=&quot;#586273&quot;&gt;add 7, maj7, m7, sus2, sus4&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F6E8D7;strokeColor=#A8641C;strokeWidth=1.5;fontColor=#18202C;align=left;spacingLeft=10;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="20" y="510" width="230" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="chordsx" value="chords + colours" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DCEFEC;strokeColor=#1D7A72;fontColor=#1D7A72;fontFamily=Courier New;fontSize=12;arcSize=50;" vertex="1" parent="1">
+          <mxGeometry x="30" y="596" width="190" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="lyr" value="&lt;b&gt;6  Lyrics&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot; color=&quot;#586273&quot;&gt;3 routes, see file 4&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C8696;fontColor=#18202C;align=left;spacingLeft=10;verticalAlign=middle;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="640" y="510" width="260" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="check" value="&lt;b&gt;7  Check the lyrics&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot; color=&quot;#586273&quot;&gt;loops, reliability, compare&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C8696;fontColor=#18202C;align=left;spacingLeft=10;verticalAlign=middle;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="640" y="610" width="260" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="lyrj" value="lyrics · lines + words" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DCEFEC;strokeColor=#1D7A72;fontColor=#1D7A72;fontFamily=Courier New;fontSize=12;arcSize=50;" vertex="1" parent="1">
+          <mxGeometry x="660" y="710" width="220" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="fuse" value="&lt;b&gt;8  Fuse&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot; color=&quot;#586273&quot;&gt;chords on beats, bars, lyrics&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C8696;fontColor=#18202C;align=left;spacingLeft=10;verticalAlign=middle;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="330" y="740" width="240" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="timeline" value="timeline.json" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1D7A72;strokeColor=#1D7A72;fontColor=#FFFFFF;fontFamily=Courier New;fontSize=13;fontStyle=1;arcSize=50;" vertex="1" parent="1">
+          <mxGeometry x="355" y="832" width="190" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="e0" value="title, artist, album, length" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#7C8696;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.36363636363636365;entryDx=0;entryDy=0;" edge="1" parent="1" source="input" target="lookup">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" value="" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#1D7A72;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="lookup" target="ref">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" value="" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#7C8696;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="input" target="pre">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" value="" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#1D7A72;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="pre" target="wav">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" value="" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#7C8696;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="wav" target="chords">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="155" y="320" />
+              <mxPoint x="125" y="320" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e5" value="" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#7C8696;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="wav" target="beats">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="155" y="320" />
+              <mxPoint x="365" y="320" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e6" value="" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#7C8696;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="wav" target="sep">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="155" y="320" />
+              <mxPoint x="605" y="320" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e7" value="" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#1D7A72;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="chords" target="chordsj">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" value="" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#1D7A72;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="beats" target="beatsj">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e9" value="" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#1D7A72;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="sep" target="voc">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="605" y="420" />
+              <mxPoint x="540" y="420" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e10" value="" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#1D7A72;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="sep" target="inst">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="605" y="420" />
+              <mxPoint x="690" y="420" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e11" value="" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#7C8696;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.45652173913043476;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="chordsj" target="ext">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e12" value="instrumental" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#7C8696;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.782608695652174;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="inst" target="ext">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="690" y="486" />
+              <mxPoint x="200" y="486" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e13" value="" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#1D7A72;exitX=0.45652173913043476;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="ext" target="chordsx">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e14" value="vocals" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#7C8696;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.23076923076923078;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="voc" target="lyr">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="540" y="498" />
+              <mxPoint x="700" y="498" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e15" value="reference" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#7C8696;dashed=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.7307692307692307;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="ref" target="lyr">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e16" value="" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#7C8696;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="lyr" target="check">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e17" value="" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#1D7A72;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="check" target="lyrj">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e18" value="" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#7C8696;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="chordsx" target="fuse">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="125" y="773" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e19" value="" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#7C8696;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.375;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="beatsj" target="fuse">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="365" y="710" />
+              <mxPoint x="420" y="710" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e20" value="" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#7C8696;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="lyrj" target="fuse">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="610" y="726" />
+              <mxPoint x="610" y="773" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e21" value="" style="html=1;rounded=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;fontColor=#18202C;strokeColor=#1D7A72;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="fuse" target="timeline">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n1" value="&lt;b&gt;0 Lookup&lt;/b&gt; exact match within ±2 s; else search: same album ≤ 10 s, otherwise ≤ 3 s. Timed lyrics preferred; a credit like &quot;A &amp;amp; B&quot; matches artist A. Retried once before stage 6 if it failed.&lt;br&gt;&lt;br&gt;&lt;b&gt;1 Preprocess&lt;/b&gt; mono, 44.1 kHz, 16-bit WAV for every later stage.&lt;br&gt;&lt;br&gt;&lt;b&gt;2 Chords&lt;/b&gt; BTC transformer, 25 labels; a window vote removes flicker.&lt;br&gt;&lt;br&gt;&lt;b&gt;3 Beats&lt;/b&gt; RNN + DBN at 100 fps; bpm = 60 / median beat gap.&lt;br&gt;&lt;br&gt;&lt;b&gt;4 Split&lt;/b&gt; slowest stage, about 2 min for a 4 min song.&lt;br&gt;&lt;br&gt;&lt;b&gt;5 Colours&lt;/b&gt; BTC 170-chord model and a note check on the instrumental must agree; otherwise the plain triad stays. Optional.&lt;br&gt;&lt;br&gt;&lt;b&gt;7 Check&lt;/b&gt; removes repeat loops, drops unreliable lyrics, corrects words against the reference, gives native scripts word times.&lt;br&gt;&lt;br&gt;&lt;b&gt;8 Fuse&lt;/b&gt; snaps chord changes to beats (≤ 0.2 s), labels each beat, bars at downbeats, validates schema v1." style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#FFF8E6;strokeColor=#C9B37A;fontColor=#18202C;align=left;spacingLeft=8;spacingRight=8;verticalAlign=top;spacingTop=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1010" y="200" width="360" height="560" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
