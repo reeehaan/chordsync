@@ -1,3 +1,9 @@
+import 'dart:io';
+
+import 'package:chordsync/features/analysis/application/analyzed_practice_session.dart';
+import 'package:chordsync/features/analysis/data/analysis_job.dart';
+import 'package:chordsync/features/practice_timeline/application/practice_session_factory.dart';
+import 'package:chordsync/features/practice_timeline/data/shared_timeline.dart';
 import 'package:chordsync/features/practice_timeline/presentation/practice_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -531,4 +537,83 @@ void main() {
       }
     },
   );
+
+  testWidgets('reports playback progress via onProgress', (tester) async {
+    // Uses an analyzed session + fake audio player (as the real app does),
+    // not the shared synthetic asset, so it does not share rootBundle's
+    // asset-string cache with the other test in this file.
+    final directory = Directory.systemTemp.createTempSync(
+      'chordsync-progress-',
+    );
+    addTearDown(() => directory.deleteSync(recursive: true));
+    final audioFile = File('${directory.path}/selected.wav')
+      ..writeAsBytesSync([1, 2, 3]);
+    final player = FakePracticeAudioPlayer();
+    final session = AnalyzedPracticeSession(
+      title: 'Progress test song',
+      job: AnalysisJob(
+        jobId: 'progress-job',
+        status: AnalysisJobStatus.completed,
+        createdAt: DateTime.utc(2026),
+        updatedAt: DateTime.utc(2026),
+        error: null,
+        resultAvailable: true,
+      ),
+      audioFile: audioFile,
+      timeline: const SharedTimeline(
+        schemaVersion: 1,
+        bpm: 120,
+        beatsPerBar: 4,
+        beatSource: 'test',
+        lyricSource: 'none',
+        bars: [
+          TimelineBar(
+            barNumber: 1,
+            startTime: 0,
+            endTime: 4,
+            beats: [
+              TimelineEvent(
+                time: 1,
+                beatNumber: 1,
+                isDownbeat: true,
+                chord: 'N',
+              ),
+              TimelineEvent(
+                time: 2,
+                beatNumber: 2,
+                isDownbeat: false,
+                chord: 'C',
+              ),
+            ],
+          ),
+        ],
+        lyrics: [],
+      ),
+    );
+
+    Duration? lastReported;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PracticeScreen(
+          analyzedSession: session,
+          sessionFactory: PracticeSessionFactory(
+            audioPlayerFactory: (_) => player,
+          ),
+          onProgress: (position) => lastReported = position,
+        ),
+      ),
+    );
+    for (var attempt = 0; attempt < 100; attempt++) {
+      await tester.pump(const Duration(milliseconds: 10));
+      if (find.byType(Slider).evaluate().isNotEmpty) break;
+    }
+
+    final slider = tester.widget<Slider>(find.byType(Slider));
+    slider.onChangeStart!(0);
+    slider.onChanged!(3.5);
+    slider.onChangeEnd!(3.5);
+    await tester.pumpAndSettle();
+
+    expect(lastReported, const Duration(milliseconds: 3500));
+  });
 }

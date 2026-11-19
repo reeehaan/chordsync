@@ -29,6 +29,7 @@ class PracticeScreen extends StatefulWidget {
     this.analyzedSession,
     this.sessionFactory,
     this.screenAwake = const WakelockScreenAwake(),
+    this.onProgress,
   }) : assert(
          audioPlayer == null || analyzedSession == null,
          'Provide either a fixture audio player or an analyzed session.',
@@ -38,6 +39,11 @@ class PracticeScreen extends StatefulWidget {
   final AnalyzedPracticeSession? analyzedSession;
   final PracticeSessionFactory? sessionFactory;
   final ScreenAwake screenAwake;
+
+  /// Called on every playback tick with how far into the song the person has
+  /// got, so a caller can remember it (e.g. for a "continue practising" card)
+  /// once this screen closes.
+  final ValueChanged<Duration>? onProgress;
 
   /// Shows the chord's length as one segment per beat. Turn this off to go
   /// back to the plain progress bar.
@@ -137,6 +143,8 @@ class _PracticeScreenState extends State<PracticeScreen> {
   void _refreshFromAudio() {
     if (!mounted) return;
     _updateScreenAwake();
+    final position = _controller?.position;
+    if (position != null) widget.onProgress?.call(position);
     setState(() {});
   }
 
