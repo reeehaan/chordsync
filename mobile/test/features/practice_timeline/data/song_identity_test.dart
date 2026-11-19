@@ -35,4 +35,13 @@ void main() {
     expect(identity.title, 'Lemon');
     expect(identity.artist, 'Kenshi');
   });
+
+  test('a name with no artist loses its file extension', () {
+    expect(
+      SongIdentity.fromFileName('Castle on the Hill.mp3').title,
+      'Castle on the Hill',
+    );
+    expect(SongIdentity.fromFileName('Duvet.M4A').title, 'Duvet');
+    expect(SongIdentity.fromFileName('Duvet').title, 'Duvet');
+  });
 }

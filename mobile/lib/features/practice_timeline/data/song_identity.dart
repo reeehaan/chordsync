@@ -20,7 +20,7 @@ class SongIdentity {
   static final _separator = RegExp(r'\s+[-–—]\s+');
 
   /// "Title - Artist - site" gives a title and an artist. A name that does not
-  /// split that way is the title on its own, unchanged.
+  /// split that way is the title on its own, without a file extension.
   factory SongIdentity.fromFileName(String name) {
     final bare = name.replaceFirst(_extension, '').trim();
     final parts = bare
@@ -28,7 +28,9 @@ class SongIdentity {
         .map((part) => part.trim())
         .where((part) => part.isNotEmpty && !_siteName.hasMatch(part))
         .toList();
-    if (parts.length < 2) return SongIdentity(title: name);
+    if (parts.length < 2) {
+      return SongIdentity(title: bare.isEmpty ? name : bare);
+    }
     return SongIdentity(title: parts[0], artist: parts[1]);
   }
 }
