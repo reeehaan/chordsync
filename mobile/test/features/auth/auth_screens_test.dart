@@ -354,9 +354,19 @@ void main() {
 
     await tester.tap(find.byTooltip('Account'));
     await tester.pumpAndSettle();
-    expect(find.text('kim@example.com'), findsOneWidget);
+    expect(find.text('kim@example.com'), findsNWidgets(2));
 
-    await tester.tap(find.text('Log out'));
+    await tester.tap(find.byKey(const ValueKey('logOutButton')));
+    await tester.pumpAndSettle();
+    expect(find.text('Log out?'), findsOneWidget);
+    // Cancel keeps the person signed in.
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(auth.status, AuthStatus.signedIn);
+
+    await tester.tap(find.byKey(const ValueKey('logOutButton')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Log out'));
     await tester.pumpAndSettle();
 
     expect(auth.status, AuthStatus.signedOut);

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:chordsync/design_system/appearance_controller.dart';
 import 'package:chordsync/features/auth/application/auth_controller.dart';
 import 'package:chordsync/features/auth/application/profile_controller.dart';
 import 'package:chordsync/features/auth/data/auth_token_store.dart';
@@ -275,10 +276,84 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Kim Lee'), findsOneWidget);
-    expect(find.text('kim@example.com'), findsOneWidget);
-    expect(find.text('Intermediate'), findsOneWidget);
-    expect(find.text('Pop, Jazz'), findsOneWidget);
+    expect(find.text('kim@example.com'), findsNWidgets(2));
+    // The level shows in the header pill and in the About you card.
+    expect(find.text('Intermediate'), findsNWidgets(2));
+    expect(find.text('Level 3 of 4'), findsOneWidget);
+    expect(find.text('Pop'), findsOneWidget);
+    expect(find.text('Jazz'), findsOneWidget);
     expect(find.text('Try again'), findsNothing);
+  });
+
+  testWidgets('Edit profile opens the sheet and saves the changes', (
+    tester,
+  ) async {
+    // A tall phone, so the whole sheet is on screen.
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(430, 1800);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final controller = await build();
+    api.onServer = _kim;
+    await controller.sync();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: AccountButton(auth: auth, profile: controller),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byTooltip('Account'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('editProfileRow')));
+    await tester.pumpAndSettle();
+    expect(find.text('Save changes'), findsOneWidget);
+    expect(find.text('Favourite genres'), findsOneWidget);
+
+    await tester.enterText(find.widgetWithText(TextField, 'Kim Lee'), 'Kim L');
+    await tester.ensureVisible(find.text('Advanced'));
+    await tester.tap(find.text('Advanced'));
+    await tester.ensureVisible(find.text('Rock'));
+    await tester.tap(find.text('Rock'));
+    await tester.pump();
+    await tester.ensureVisible(find.text('Save changes'));
+    await tester.tap(find.text('Save changes'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Save changes'), findsNothing);
+    expect(controller.profile?.name, 'Kim L');
+    expect(controller.profile?.experience, GuitarExperience.advanced);
+    expect(controller.profile?.genres, containsAll(['Pop', 'Jazz', 'Rock']));
+  });
+
+  testWidgets('the Profile page switches the appearance', (tester) async {
+    final controller = await build();
+    final appearance = AppearanceController(store: MemoryAppearanceStore());
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: AccountButton(
+              auth: auth,
+              profile: controller,
+              appearance: appearance,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byTooltip('Account'));
+    await tester.pumpAndSettle();
+    expect(find.text('Appearance'), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const ValueKey('appearance-dark')));
+    await tester.tap(find.byKey(const ValueKey('appearance-dark')));
+    await tester.pumpAndSettle();
+
+    expect(appearance.appearance, Appearance.dark);
   });
 
   testWidgets(
