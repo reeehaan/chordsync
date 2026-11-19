@@ -89,27 +89,31 @@ void main() {
     await tester.tap(filesSource);
     await tester.pump();
     expect(preparation.calls, 1);
-    expect(find.text('Uploading your song…'), findsOneWidget);
-    expect(find.text('Stop waiting'), findsOneWidget);
+    expect(find.text('Uploading your song'), findsOneWidget);
+    expect(find.text('Stop analysis'), findsOneWidget);
 
     preparation.emitProgress(1, 2);
     await tester.pump();
-    expect(find.text('Uploading your song… 50%'), findsOneWidget);
+    expect(find.text('50%'), findsOneWidget);
 
     preparation.emitJob(AnalysisJobStatus.queued);
     await tester.pump();
-    expect(find.text('Waiting to analyze…'), findsOneWidget);
+    expect(find.text('Waiting in line'), findsOneWidget);
     preparation.emitJob(AnalysisJobStatus.processing);
     await tester.pump();
-    expect(find.text('Analyzing your song…'), findsOneWidget);
+    expect(find.text('Finding the chords'), findsOneWidget);
     preparation.emitJob(AnalysisJobStatus.completed);
     await tester.pump();
-    expect(find.text('Preparing your practice sheet…'), findsOneWidget);
+    expect(find.text('Preparing your sheet'), findsOneWidget);
 
     preparation.complete(_session(audio));
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     await tester.pumpAndSettle();
-    expect(find.text('safe_song'), findsOneWidget);
+    // The finished song waits on the ready screen until the person starts it.
+    expect(find.text('Your practice sheet is ready'), findsOneWidget);
+    expect(find.byKey(const ValueKey('currentChordValue')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('startPracticeButton')));
+    await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('currentChordValue')), findsOneWidget);
 
     Navigator.of(tester.element(find.text('safe_song'))).pop();
@@ -118,6 +122,70 @@ void main() {
     expect(find.byKey(const ValueKey('filesSource')), findsOneWidget);
     expect(find.text('Ready to practice'), findsNothing);
     expect(find.text('safe_song.wav'), findsNothing);
+  });
+
+  testWidgets('Choose another file on the ready screen returns to Upload', (
+    tester,
+  ) async {
+    await pumpScreen(tester);
+    final filesSource = find.byKey(const ValueKey('filesSource'));
+    await tester.ensureVisible(filesSource);
+    await tester.tap(filesSource);
+    await tester.pump();
+    preparation.complete(_session(audio));
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pumpAndSettle();
+    expect(find.text('Your practice sheet is ready'), findsOneWidget);
+
+    await tester.tap(find.text('Choose another file'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Your practice sheet is ready'), findsNothing);
+    expect(find.text('Upload'), findsOneWidget);
+    expect(find.byKey(const ValueKey('filesSource')), findsOneWidget);
+    expect(controller.session, isNull);
+  });
+
+  testWidgets('the Continue practising card stays while searching', (
+    tester,
+  ) async {
+    await pumpScreen(
+      tester,
+      sessionLibrary: _FakeSessionLibrary([_session(audio)]),
+      openUpload: false,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('CONTINUE PRACTISING'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'wonder');
+    await tester.pump();
+
+    expect(find.text('CONTINUE PRACTISING'), findsOneWidget);
+    expect(find.byTooltip('Search songs'), findsNothing);
+  });
+
+  testWidgets('Home continues the song that was just played', (tester) async {
+    final saved = _session(audio);
+    await pumpScreen(
+      tester,
+      sessionLibrary: _FakeSessionLibrary([saved]),
+      openUpload: false,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Ready to play'), findsOneWidget);
+
+    await tester.tap(find.text('Resume'));
+    await tester.pumpAndSettle();
+    final slider = tester.widget<Slider>(find.byType(Slider));
+    slider.onChangeStart!(0);
+    slider.onChanged!(2);
+    slider.onChangeEnd!(2);
+    await tester.pumpAndSettle();
+    Navigator.of(tester.element(find.byType(Slider))).pop();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ready to play'), findsNothing);
+    expect(find.text('0:02'), findsOneWidget);
   });
 
   testWidgets('offers only uploading from files', (tester) async {
@@ -144,7 +212,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Your songs'), findsOneWidget);
-    expect(find.text('safe_song'), findsOneWidget);
+    // The title is on the Continue practising card and in the song list.
+    expect(find.text('safe_song'), findsNWidgets(2));
     expect(find.text('1 saved'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('savedPractice-widget-job')));
@@ -160,16 +229,16 @@ void main() {
     await pumpScreen(tester, openUpload: false);
 
     // The app opens on the song library.
-    expect(find.text('Home'), findsOneWidget);
+    expect(find.text('Welcome'), findsOneWidget);
     expect(find.text('Upload'), findsNothing);
     await tester.tap(find.byKey(const ValueKey('bottomNav2')));
     await tester.pumpAndSettle();
     expect(find.text('Tuner'), findsOneWidget);
-    expect(find.text('Microphone tuner coming next'), findsOneWidget);
+    expect(find.text('Acoustic'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('bottomNav0')));
     await tester.pumpAndSettle();
-    expect(find.text('Home'), findsOneWidget);
+    expect(find.text('Welcome'), findsOneWidget);
     expect(find.text('No analyzed songs yet'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('bottomNav1')));
@@ -204,8 +273,8 @@ void main() {
     await tester.tap(find.text('Retry Analysis'));
     await tester.pump();
     expect(preparation.calls, 2);
-    await tester.ensureVisible(find.text('Stop waiting'));
-    await tester.tap(find.text('Stop waiting'));
+    await tester.ensureVisible(find.text('Stop analysis'));
+    await tester.tap(find.text('Stop analysis'));
     await tester.pump();
     expect(preparation.cancellations.last.isCancelled, isTrue);
     expect(find.text('Stopped waiting. You can try again.'), findsOneWidget);
@@ -272,12 +341,12 @@ void main() {
       tester,
     ) async {
       await startAnalysis(tester);
-      expect(find.text('Analyzing your song…'), findsOneWidget);
+      expect(find.text('Finding the chords'), findsOneWidget);
 
       await tester.tap(find.byKey(const ValueKey('analysisBackButton')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Home'), findsOneWidget);
+      expect(find.text('Welcome'), findsOneWidget);
       expect(controller.isActive, isTrue);
       expect(controller.inBackground, isTrue);
       expect(preparation.cancellations.single.isCancelled, isFalse);
@@ -294,7 +363,7 @@ void main() {
       await tester.runAsync(() => Future<void>.delayed(Duration.zero));
       await tester.pumpAndSettle();
 
-      expect(find.text('Home'), findsOneWidget);
+      expect(find.text('Welcome'), findsOneWidget);
       expect(find.byKey(const ValueKey('currentChordValue')), findsNothing);
       expect(controller.phase, AudioImportPhase.ready);
       expect(controller.session, isNotNull);
@@ -353,7 +422,7 @@ void main() {
       // The progress screen's record spins forever; settle by time instead.
       await tester.pump(const Duration(milliseconds: 600));
 
-      expect(find.text('Analyzing your song…'), findsOneWidget);
+      expect(find.text('Finding the chords'), findsOneWidget);
       expect(controller.inBackground, isFalse);
     });
   });

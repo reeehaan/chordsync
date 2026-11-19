@@ -5,18 +5,19 @@ import 'package:flutter/material.dart';
 
 import '../../../design_system/chordsync_design_system.dart';
 import '../../practice_timeline/application/practice_session_factory.dart';
+import '../../practice_timeline/data/song_identity.dart';
 import '../../practice_timeline/presentation/practice_screen.dart';
 import '../../auth/application/profile_controller.dart';
 import '../application/analyzed_practice_session.dart';
 import '../application/cloud_library_controller.dart';
 import '../data/analyzed_session_library.dart';
-import 'analysis_journey.dart';
+import 'analysis_journey_v2.dart';
 import 'app_shell.dart';
 import 'audio_file_selector.dart';
 import 'audio_import_controller.dart';
-import 'library_home.dart';
+import 'library_home_v2.dart';
 import 'song_source_grid.dart';
-import 'tuner_home.dart';
+import 'tuner_home_v2.dart';
 
 class AudioImportScreen extends StatefulWidget {
   const AudioImportScreen({
@@ -56,7 +57,9 @@ class AudioImportScreen extends StatefulWidget {
 class _AudioImportScreenState extends State<AudioImportScreen> {
   List<AnalyzedPracticeSession> _savedSessions = const [];
   String? _loadedReadyJobId;
-  String? _openedReadyJobId;
+  // The song the person last played and how far they got, for the Home card.
+  AnalyzedPracticeSession? _lastPractised;
+  Duration? _lastPosition;
   // The app opens on the song library (tab 0); upload is the middle tab.
   int _selectedTab = 0;
 
@@ -86,7 +89,9 @@ class _AudioImportScreenState extends State<AudioImportScreen> {
   void _selectTab(int index) {
     // Only one song is analyzed at a time, so the Add song tab shows how the
     // current one is going.
-    if (index == 1 && widget.controller.isActive) {
+    if (index == 1 &&
+        (widget.controller.isActive ||
+            widget.controller.phase == AudioImportPhase.ready)) {
       widget.controller.bringToFront();
     }
     setState(() => _selectedTab = index);
@@ -101,26 +106,7 @@ class _AudioImportScreenState extends State<AudioImportScreen> {
       _loadedReadyJobId = session.job.jobId;
       _loadSavedSessions();
     }
-    // Someone who left the progress screen is doing something else: the
-    // banner offers the finished song instead of opening it over their work.
-    if (widget.controller.inBackground) {
-      setState(() {});
-      return;
-    }
-    if (widget.controller.phase == AudioImportPhase.ready &&
-        session != null &&
-        session.job.jobId != _openedReadyJobId) {
-      _openedReadyJobId = session.job.jobId;
-      unawaited(_openCompletedPractice(session));
-      return;
-    }
     setState(() {});
-  }
-
-  Future<void> _openCompletedPractice(AnalyzedPracticeSession session) async {
-    if (!mounted || widget.controller.session != session) return;
-    await _startPractice();
-    if (mounted) widget.controller.reset();
   }
 
   Future<void> _loadSavedSessions() async {
@@ -186,16 +172,57 @@ class _AudioImportScreenState extends State<AudioImportScreen> {
   Future<void> _startPractice() async {
     final session = widget.controller.session;
     if (session == null) return;
-    // The song is being opened, so it no longer waits on the banner.
-    widget.controller.reset();
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute(
-        builder: (_) => PracticeScreen(
-          analyzedSession: session,
-          sessionFactory: widget.practiceSessionFactory,
-        ),
+    // The ready screen stays up until the practice screen has slid over it;
+    // clearing it first would show the page underneath for a moment.
+    await _openPractice(
+      session,
+      onOpened: () {
+        // The song is open, so it no longer waits on the banner.
+        if (mounted && widget.controller.session == session) {
+          widget.controller.reset();
+        }
+      },
+    );
+  }
+
+  /// Runs [done] once [route] has finished sliding in.
+  void _afterSlideIn(PageRoute<void> route, VoidCallback done) {
+    final animation = route.animation;
+    if (animation == null || animation.isCompleted) {
+      done();
+      return;
+    }
+    void listener(AnimationStatus status) {
+      if (status != AnimationStatus.completed) return;
+      animation.removeStatusListener(listener);
+      done();
+    }
+
+    animation.addStatusListener(listener);
+  }
+
+  /// Opens a song and remembers it, and how far the person got, so Home can
+  /// offer to continue it.
+  Future<void> _openPractice(
+    AnalyzedPracticeSession session, {
+    VoidCallback? onOpened,
+  }) async {
+    var position = Duration.zero;
+    final route = MaterialPageRoute<void>(
+      builder: (_) => PracticeScreen(
+        analyzedSession: session,
+        sessionFactory: widget.practiceSessionFactory,
+        onProgress: (p) => position = p,
       ),
     );
+    final closed = Navigator.of(context).push<void>(route);
+    if (onOpened != null) _afterSlideIn(route, onOpened);
+    await closed;
+    if (!mounted) return;
+    setState(() {
+      _lastPractised = session;
+      _lastPosition = position;
+    });
   }
 
   Future<void> _setCleanChords(
@@ -208,21 +235,12 @@ class _AudioImportScreenState extends State<AudioImportScreen> {
     await _loadSavedSessions();
   }
 
-  Future<void> _openSavedPractice(AnalyzedPracticeSession session) async {
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute(
-        builder: (_) => PracticeScreen(
-          analyzedSession: session,
-          sessionFactory: widget.practiceSessionFactory,
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final controller = widget.controller;
-    final showJourney = controller.isActive && !controller.inBackground;
+    final showJourney =
+        (controller.isActive || controller.phase == AudioImportPhase.ready) &&
+        !controller.inBackground;
     // The shell stays built underneath the progress screen, so the library's
     // search and scroll position are still there when the person comes back.
     return Stack(
@@ -237,9 +255,11 @@ class _AudioImportScreenState extends State<AudioImportScreen> {
               onSelected: _selectTab,
               bannerInset: widget.bannerInset,
               pages: [
-                LibraryHome(
+                LibraryHomeV2(
                   sessions: _savedSessions,
-                  onOpen: _openSavedPractice,
+                  onOpen: _openPractice,
+                  lastPractised: _lastPractised,
+                  lastPosition: _lastPosition,
                   onAddSong: () => _selectTab(1),
                   onCleanChordsChanged: _setCleanChords,
                   cloud: widget.cloudLibrary,
@@ -247,7 +267,7 @@ class _AudioImportScreenState extends State<AudioImportScreen> {
                   profile: widget.profile,
                 ),
                 _uploadPage(),
-                const TunerHome(),
+                const TunerHomeV2(),
               ],
             ),
           ),
@@ -255,17 +275,37 @@ class _AudioImportScreenState extends State<AudioImportScreen> {
         if (showJourney)
           Scaffold(
             body: SafeArea(
-              child: AnalysisJourney(
-                controller: controller,
-                onCancel: controller.cancel,
-                onBack: () {
-                  setState(() => _selectedTab = 0);
-                  controller.sendToBackground();
-                },
-              ),
+              child: controller.phase == AudioImportPhase.ready
+                  ? _readyView(controller)
+                  : AnalysisJourneyV2(
+                      controller: controller,
+                      onCancel: controller.cancel,
+                      onBack: () {
+                        setState(() => _selectedTab = 0);
+                        controller.sendToBackground();
+                      },
+                    ),
             ),
           ),
       ],
+    );
+  }
+
+  /// The song is done: start practising it, or go back to the upload page to
+  /// choose another file. The song is already saved in the library.
+  Widget _readyView(AudioImportController controller) {
+    final identity = SongIdentity.fromFileName(
+      controller.filename ?? controller.session?.title ?? 'Your song',
+    );
+    return AnalysisReadyView(
+      title: identity.title,
+      artist: identity.artist,
+      onStart: _startPractice,
+      onChooseAnother: controller.reset,
+      onBack: () {
+        setState(() => _selectedTab = 0);
+        controller.reset();
+      },
     );
   }
 
