@@ -38,6 +38,12 @@ class AnalyzedPracticeSession {
   /// Whether both vocal tracks are on this phone.
   bool get hasVocalTracks => vocalsFile != null && instrumentalFile != null;
 
+  /// The song was saved from the library as its two tracks only: there is no
+  /// separate song file, and [audioFile] is the instrumental track. It plays
+  /// from both tracks together.
+  bool get playsFromTracksOnly =>
+      hasVocalTracks && audioFile.path == instrumentalFile!.path;
+
   /// This song with the clean-up switched on or off.
   AnalyzedPracticeSession withCleanChords(bool value) =>
       _copy(cleanChords: value);

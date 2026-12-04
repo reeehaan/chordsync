@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:vocal_mix/vocal_mix.dart';
 
 import '../data/analysis_job.dart';
 import '../data/analyzed_session_library.dart';
@@ -59,12 +60,19 @@ class CloudLibraryService {
     required this.library,
     AudioDownloader? downloader,
     this.documentsDirectory = getApplicationDocumentsDirectory,
-  }) : downloader = downloader ?? DioAudioDownloader();
+    bool? tracksPlayable,
+  }) : downloader = downloader ?? DioAudioDownloader(),
+       tracksPlayable = tracksPlayable ?? VocalMixPlayer.isSupported;
 
   final CloudLibraryApi api;
   final AnalyzedSessionLibrary library;
   final AudioDownloader downloader;
   final Future<Directory> Function() documentsDirectory;
+
+  /// Whether this phone can play a song from its two vocal tracks (iOS). When
+  /// it can, a song that has them is saved as the two tracks instead of its
+  /// single file; elsewhere the single file is downloaded as before.
+  final bool tracksPlayable;
 
   static final _safeId = RegExp(r'^[A-Za-z0-9-]{8,64}$');
   static const _audioTypes = {'mp3', 'm4a', 'wav'};
@@ -90,25 +98,49 @@ class CloudLibraryService {
     // The timeline is small and the audio is big: fetch it first, so a failure
     // does not leave a large file behind.
     // The two calls do not depend on each other, so they go out together.
-    final fetched = await Future.wait<Object>([
+    final asTracks = song.hasVocalTracks && tracksPlayable;
+    final fetched = await Future.wait<Object?>([
       api.getSongTimeline(song.jobId, mine: song.mine),
-      api.getSongAudioLink(song.jobId, mine: song.mine),
+      if (asTracks)
+        // Without links the song is fetched as its single file instead.
+        api
+            .getVocalTrackLinks(song.jobId, mine: song.mine)
+            .then<VocalTrackLinks?>((links) => links, onError: (_) => null)
+      else
+        Future<VocalTrackLinks?>.value(),
     ]);
     final timeline = fetched[0] as SharedTimeline;
-    final link = fetched[1] as CloudAudioLink;
+    final trackLinks = fetched[1] as VocalTrackLinks?;
 
-    final documents = await documentsDirectory();
-    final directory = Directory(p.join(documents.path, 'imported_audio'));
-    await directory.create(recursive: true);
-    final type = _audioTypes.contains(link.fileType) ? link.fileType : 'mp3';
-    final file = File(p.join(directory.path, 'cloud-${song.jobId}.$type'));
-    final partial = File('${file.path}.part');
-    try {
-      await downloader.download(link.url, partial.path, onProgress: onProgress);
-      await partial.rename(file.path);
-    } on Object {
-      if (await partial.exists()) await partial.delete();
-      rethrow;
+    final directory = await _audioDirectory();
+    final File file;
+    File? vocals;
+    File? instrumental;
+    if (trackLinks != null) {
+      // The song is its two tracks: together they are the whole song.
+      (vocals, instrumental) = await _downloadTracks(
+        song.jobId,
+        trackLinks,
+        directory,
+        onProgress,
+      );
+      file = instrumental;
+    } else {
+      final link = await api.getSongAudioLink(song.jobId, mine: song.mine);
+      final type = _audioTypes.contains(link.fileType) ? link.fileType : 'mp3';
+      file = File(p.join(directory.path, 'cloud-${song.jobId}.$type'));
+      final partial = File('${file.path}.part');
+      try {
+        await downloader.download(
+          link.url,
+          partial.path,
+          onProgress: onProgress,
+        );
+        await partial.rename(file.path);
+      } on Object {
+        if (await partial.exists()) await partial.delete();
+        rethrow;
+      }
     }
 
     final now = DateTime.now().toUtc();
@@ -125,29 +157,28 @@ class CloudLibraryService {
       ),
       timeline: timeline,
       cleanChords: true,
+      vocalsFile: vocals,
+      instrumentalFile: instrumental,
     );
     await library.save(session);
     return session;
   }
 
-  /// Brings [session]'s two vocal tracks onto this phone, saves the song with
-  /// them, and returns it. [onProgress] runs from 0 to 1 over both files.
-  /// Throws an [AnalysisApiException] with code `vocal_tracks_not_found` when
-  /// the song has none in the cloud.
-  Future<AnalyzedPracticeSession> downloadVocalTracks(
-    AnalyzedPracticeSession session, {
-    bool mine = false,
-    void Function(double progress)? onProgress,
-  }) async {
-    final jobId = session.job.jobId;
-    if (!_safeId.hasMatch(jobId)) {
-      throw const FormatException('Unexpected song id.');
-    }
-    final links = await api.getVocalTrackLinks(jobId, mine: mine);
-
+  Future<Directory> _audioDirectory() async {
     final documents = await documentsDirectory();
     final directory = Directory(p.join(documents.path, 'imported_audio'));
     await directory.create(recursive: true);
+    return directory;
+  }
+
+  /// Downloads both tracks, or neither: they only become real files once
+  /// both are complete. [onProgress] runs from 0 to 1 over the pair.
+  Future<(File, File)> _downloadTracks(
+    String jobId,
+    VocalTrackLinks links,
+    Directory directory,
+    void Function(double progress)? onProgress,
+  ) async {
     File target(String name, CloudAudioLink link) {
       final type = _audioTypes.contains(link.fileType) ? link.fileType : 'mp3';
       return File(p.join(directory.path, 'cloud-$jobId-$name.$type'));
@@ -171,8 +202,6 @@ class CloudLibraryService {
         parts[1].path,
         onProgress: (value) => onProgress?.call(0.5 + value / 2),
       );
-      // Only now, with both complete, do they become real files: a song never
-      // ends up with one track and not the other.
       await parts[0].rename(vocals.path);
       await parts[1].rename(instrumental.path);
     } on Object {
@@ -181,6 +210,29 @@ class CloudLibraryService {
       }
       rethrow;
     }
+    return (vocals, instrumental);
+  }
+
+  /// Brings [session]'s two vocal tracks onto this phone, saves the song with
+  /// them, and returns it. [onProgress] runs from 0 to 1 over both files.
+  /// Throws an [AnalysisApiException] with code `vocal_tracks_not_found` when
+  /// the song has none in the cloud.
+  Future<AnalyzedPracticeSession> downloadVocalTracks(
+    AnalyzedPracticeSession session, {
+    bool mine = false,
+    void Function(double progress)? onProgress,
+  }) async {
+    final jobId = session.job.jobId;
+    if (!_safeId.hasMatch(jobId)) {
+      throw const FormatException('Unexpected song id.');
+    }
+    final links = await api.getVocalTrackLinks(jobId, mine: mine);
+    final (vocals, instrumental) = await _downloadTracks(
+      jobId,
+      links,
+      await _audioDirectory(),
+      onProgress,
+    );
 
     final updated = session.withVocalTracks(
       vocals: vocals,

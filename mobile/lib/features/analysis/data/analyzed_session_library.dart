@@ -120,11 +120,24 @@ class LocalAnalyzedSessionLibrary implements AnalyzedSessionLibrary {
       documents,
     );
     final hasBoth = vocals != null && instrumental != null;
+    final audioPath = await resolveAudioPath(
+      json['audio_path'] as String,
+      documents.path,
+    );
+    // A song saved as its two tracks only plays from both: with one gone it
+    // would play without its singing, so it counts as missing.
+    if (!hasBoth &&
+        json['instrumental_path'] is String &&
+        await resolveAudioPath(
+              json['instrumental_path'] as String,
+              documents.path,
+            ) ==
+            audioPath) {
+      throw const FormatException('A saved song is missing its vocal track.');
+    }
     return AnalyzedPracticeSession(
       title: json['title'] as String,
-      audioFile: File(
-        await resolveAudioPath(json['audio_path'] as String, documents.path),
-      ),
+      audioFile: File(audioPath),
       job: AnalysisJob.fromJson(json['job'] as Map<String, dynamic>),
       timeline: SharedTimeline.fromJson(
         json['timeline'] as Map<String, dynamic>,

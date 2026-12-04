@@ -89,5 +89,6 @@ PracticeAudioPlayer _createFileAudioPlayer(AnalyzedPracticeSession session) {
     vocalsFile: session.vocalsFile,
     instrumentalFile: session.instrumentalFile,
     initialVocalLevel: session.vocalLevel,
+    startOnTracks: session.playsFromTracksOnly,
   );
 }

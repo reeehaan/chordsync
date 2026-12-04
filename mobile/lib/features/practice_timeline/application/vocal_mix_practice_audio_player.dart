@@ -38,6 +38,7 @@ class VocalMixPracticeAudioPlayer implements PracticeAudioPlayer {
     this._vocalsFile,
     this._instrumentalFile,
     double initialVocalLevel = 1,
+    this.startOnTracks = false,
     VocalTrackEngineOpener? openEngine,
     this.pollInterval = const Duration(milliseconds: 50),
   }) : _vocalLevel = initialVocalLevel.clamp(0, 1).toDouble(),
@@ -52,6 +53,14 @@ class VocalMixPracticeAudioPlayer implements PracticeAudioPlayer {
 
   File? _vocalsFile;
   File? _instrumentalFile;
+
+  /// The song has no file of its own on the phone (it was saved from the
+  /// library as its two tracks): play the tracks from the start and never
+  /// touch the song-file player.
+  final bool startOnTracks;
+
+  /// Whether the song-file player was loaded (not for a tracks-only song).
+  bool _originalLoaded = false;
 
   /// How often the tracks' position is read while they play.
   final Duration pollInterval;
@@ -123,7 +132,12 @@ class VocalMixPracticeAudioPlayer implements PracticeAudioPlayer {
 
   @override
   Future<void> load() async {
+    if (startOnTracks && supportsVocalLevel) {
+      await _switchToTracks();
+      return;
+    }
     await _original.load();
+    _originalLoaded = true;
     _setStatus(_original.status);
     if (_vocalLevel < 1 && supportsVocalLevel) await _switchToTracks();
   }
@@ -194,9 +208,12 @@ class VocalMixPracticeAudioPlayer implements PracticeAudioPlayer {
     await engine.setSpeed(_speed);
     await engine.setVocalVolume(_vocalLevel);
 
-    final at = _original.position;
-    final wasPlaying = _original.status == PracticePlaybackStatus.playing;
-    final wasCompleted = _original.status == PracticePlaybackStatus.completed;
+    // A tracks-only song starts at the top, paused, like any loaded song.
+    final at = _originalLoaded ? _original.position : Duration.zero;
+    final wasPlaying =
+        _originalLoaded && _original.status == PracticePlaybackStatus.playing;
+    final wasCompleted =
+        _originalLoaded && _original.status == PracticePlaybackStatus.completed;
     await engine.seek(at);
     // From here the song file's own events are ignored.
     _onTracks = true;

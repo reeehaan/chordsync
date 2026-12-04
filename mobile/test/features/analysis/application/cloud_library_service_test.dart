@@ -328,6 +328,94 @@ void main() {
       controller.dispose();
     });
   });
+
+  group('saving a song that has vocal tracks', () {
+    CloudSong withTracks({bool mine = false}) => CloudSong(
+      jobId: _id,
+      title: 'Sudu Gawuma - La Signore',
+      createdAt: DateTime.utc(2026),
+      hasVocalTracks: true,
+      mine: mine,
+    );
+
+    CloudLibraryService onIos() => CloudLibraryService(
+      api: api,
+      library: library,
+      downloader: downloader,
+      documentsDirectory: () async => documents,
+      tracksPlayable: true,
+    );
+
+    test('downloads the two tracks instead of the song file', () async {
+      final progress = <double>[];
+      final session = await onIos().download(
+        withTracks(),
+        onProgress: progress.add,
+      );
+
+      expect(api.calls, containsAll(['timeline', 'vocal-tracks']));
+      expect(api.calls, isNot(contains('audio')), reason: 'no song file');
+      expect(downloader.urls, hasLength(2));
+      final folder = '${documents.path}/imported_audio';
+      expect(
+        Directory(folder).listSync().map((f) => f.path.split('/').last).toSet(),
+        {'cloud-$_id-vocals.mp3', 'cloud-$_id-instrumental.mp3'},
+      );
+      expect(session.hasVocalTracks, isTrue);
+      expect(session.playsFromTracksOnly, isTrue);
+      expect(session.audioFile.path, session.instrumentalFile!.path);
+      expect(progress, [0.25, 0.75]);
+
+      final saved = (await library.load()).single;
+      expect(saved.playsFromTracksOnly, isTrue);
+    });
+
+    test('your own song uses your own routes', () async {
+      await onIos().download(withTracks(mine: true));
+      expect(api.calls, containsAll(['timeline-mine', 'vocal-tracks-mine']));
+    });
+
+    test('without track links it falls back to the song file', () async {
+      api.vocalTracksError = const AnalysisApiException(
+        statusCode: 404,
+        code: 'vocal_tracks_not_found',
+        message: 'none',
+      );
+      final session = await onIos().download(withTracks());
+      expect(api.calls, contains('audio'));
+      expect(session.audioFile.path, endsWith('cloud-$_id.mp3'));
+      expect(session.hasVocalTracks, isFalse);
+    });
+
+    test('a failed track download saves nothing', () async {
+      downloader
+        ..error = const SocketException('offline')
+        ..failOn = 'instrumental';
+      await expectLater(
+        onIos().download(withTracks()),
+        throwsA(isA<SocketException>()),
+      );
+      expect(Directory('${documents.path}/imported_audio').listSync(), isEmpty);
+      expect(await library.load(), isEmpty);
+    });
+
+    test(
+      'where the tracks cannot play (Android) the song file is used',
+      () async {
+        final session = await service.download(withTracks());
+        expect(service.tracksPlayable, isFalse);
+        expect(api.calls, contains('audio'));
+        expect(api.calls, isNot(contains('vocal-tracks')));
+        expect(session.hasVocalTracks, isFalse);
+      },
+    );
+
+    test('a tracks-only song whose vocals vanish is not offered', () async {
+      final session = await onIos().download(withTracks());
+      session.vocalsFile!.deleteSync();
+      expect(await library.load(), isEmpty);
+    });
+  });
 }
 
 CloudSong _song({String id = _id}) => CloudSong(

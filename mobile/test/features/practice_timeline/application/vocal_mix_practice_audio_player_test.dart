@@ -293,4 +293,33 @@ void main() {
       },
     );
   });
+
+  test('a song saved as its tracks starts on them, at the top', () async {
+    final player = VocalMixPracticeAudioPlayer(
+      original: original,
+      vocalsFile: File('v.mp3'),
+      instrumentalFile: File('i.mp3'),
+      startOnTracks: true,
+      pollInterval: const Duration(milliseconds: 10),
+      openEngine: ({required instrumental, required vocals}) async {
+        opens++;
+        return engine;
+      },
+    );
+    await player.load();
+    expect(player.onTracks, isTrue);
+    expect(
+      original.status,
+      PracticePlaybackStatus.loading,
+      reason: 'the song-file player is never loaded',
+    );
+    expect(player.status, PracticePlaybackStatus.paused);
+    expect(player.position, Duration.zero);
+    expect(player.duration, engine.duration);
+    expect(engine.calls, containsAllInOrder(['volume 1.0', 'seek 0']));
+    expect(engine.calls, isNot(contains('play')));
+    await player.play();
+    expect(engine.playing, isTrue);
+    await player.dispose();
+  });
 }
