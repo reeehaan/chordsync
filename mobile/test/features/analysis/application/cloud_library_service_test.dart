@@ -1,7 +1,9 @@
 import 'dart:io';
 
+import 'package:chordsync/features/analysis/application/analyzed_practice_session.dart';
 import 'package:chordsync/features/analysis/application/cloud_library_controller.dart';
 import 'package:chordsync/features/analysis/application/cloud_library_service.dart';
+import 'package:chordsync/features/analysis/data/analysis_client_errors.dart';
 import 'package:chordsync/features/analysis/data/analyzed_session_library.dart';
 import 'package:chordsync/features/analysis/data/cloud_library_api.dart';
 import 'package:chordsync/features/practice_timeline/data/shared_timeline.dart';
@@ -19,8 +21,20 @@ class _FakeApi implements CloudLibraryApi {
   Object? timelineError;
   List<CloudSong> mineSongs = [];
 
+  Set<String> songsWithTracks = {};
+
   @override
-  Future<List<CloudSong>> listSongs() async => [_song()];
+  Future<List<CloudSong>> listSongs() async => [
+    if (songsWithTracks.contains(_id))
+      CloudSong(
+        jobId: _id,
+        title: 'Sudu Gawuma - La Signore',
+        createdAt: DateTime.utc(2026),
+        hasVocalTracks: true,
+      )
+    else
+      _song(),
+  ];
 
   @override
   Future<List<CloudSong>> listMySongs() async => mineSongs;
@@ -43,10 +57,36 @@ class _FakeApi implements CloudLibraryApi {
     calls.add(mine ? 'audio-mine' : 'audio');
     return link;
   }
+
+  Object? vocalTracksError;
+
+  @override
+  Future<VocalTrackLinks> getVocalTrackLinks(
+    String jobId, {
+    bool mine = false,
+  }) async {
+    calls.add(mine ? 'vocal-tracks-mine' : 'vocal-tracks');
+    if (vocalTracksError != null) throw vocalTracksError!;
+    return const VocalTrackLinks(
+      vocals: CloudAudioLink(
+        url: 'https://bucket.invalid/vocals.mp3?sig=1',
+        expiresInSeconds: 600,
+        fileType: 'mp3',
+      ),
+      instrumental: CloudAudioLink(
+        url: 'https://bucket.invalid/instrumental.mp3?sig=1',
+        expiresInSeconds: 600,
+        fileType: 'mp3',
+      ),
+    );
+  }
 }
 
 class _FakeDownloader implements AudioDownloader {
   Object? error;
+
+  /// Fail only downloads whose link contains this.
+  String? failOn;
   final urls = <String>[];
 
   @override
@@ -58,7 +98,9 @@ class _FakeDownloader implements AudioDownloader {
     urls.add(url);
     onProgress?.call(0.5);
     await File(destination).writeAsBytes([1, 2, 3]);
-    if (error != null) throw error!;
+    if (error != null && (failOn == null || url.contains(failOn!))) {
+      throw error!;
+    }
   }
 }
 
@@ -193,6 +235,98 @@ void main() {
     final session = await service.download(_song());
 
     expect(session.audioFile.path, endsWith('cloud-$_id.mp3'));
+  });
+
+  group('vocal tracks', () {
+    Future<AnalyzedPracticeSession> saved() async => service.download(_song());
+
+    test('downloads both tracks next to the song and saves them', () async {
+      final song = await saved();
+      final progress = <double>[];
+
+      final updated = await service.downloadVocalTracks(
+        song,
+        onProgress: progress.add,
+      );
+
+      final folder = '${documents.path}/imported_audio';
+      expect(updated.vocalsFile!.path, '$folder/cloud-$_id-vocals.mp3');
+      expect(
+        updated.instrumentalFile!.path,
+        '$folder/cloud-$_id-instrumental.mp3',
+      );
+      expect(updated.vocalsFile!.existsSync(), isTrue);
+      expect(updated.instrumentalFile!.existsSync(), isTrue);
+      expect(progress, [0.25, 0.75], reason: 'half the bar per track');
+      expect(api.calls.last, 'vocal-tracks');
+      expect(downloader.urls.skip(1), [
+        startsWith('https://bucket.invalid/vocals.mp3'),
+        startsWith('https://bucket.invalid/instrumental.mp3'),
+      ]);
+      expect(
+        Directory(folder).listSync().where((f) => f.path.endsWith('.part')),
+        isEmpty,
+      );
+
+      final reloaded = (await library.load()).single;
+      expect(reloaded.hasVocalTracks, isTrue);
+    });
+
+    test('a song of your own uses your own route', () async {
+      final song = await saved();
+      await service.downloadVocalTracks(song, mine: true);
+      expect(api.calls.last, 'vocal-tracks-mine');
+    });
+
+    test('if one track fails, neither is kept', () async {
+      final song = await saved();
+      downloader
+        ..error = const SocketException('offline')
+        ..failOn = 'instrumental';
+
+      await expectLater(
+        service.downloadVocalTracks(song),
+        throwsA(isA<SocketException>()),
+      );
+
+      final left = Directory(
+        '${documents.path}/imported_audio',
+      ).listSync().map((f) => f.path.split('/').last).toList();
+      expect(left, ['cloud-$_id.mp3'], reason: 'only the song itself');
+      expect((await library.load()).single.hasVocalTracks, isFalse);
+    });
+
+    test('a song with no tracks in the cloud passes the reason on', () async {
+      final song = await saved();
+      api.vocalTracksError = const AnalysisApiException(
+        statusCode: 404,
+        code: 'vocal_tracks_not_found',
+        message: 'none',
+      );
+      await expectLater(
+        service.downloadVocalTracks(song),
+        throwsA(
+          isA<AnalysisApiException>().having(
+            (e) => e.code,
+            'code',
+            'vocal_tracks_not_found',
+          ),
+        ),
+      );
+      expect(downloader.urls, hasLength(1), reason: 'nothing more fetched');
+    });
+
+    test('the cloud list tells the app which songs have tracks', () async {
+      final controller = CloudLibraryController(service: service);
+      api.songsWithTracks = {_id};
+      await controller.refresh();
+      expect(controller.hasVocalTracks(_id), isTrue);
+      expect(
+        controller.hasVocalTracks('11111111-2222-4333-8444-555555555555'),
+        isFalse,
+      );
+      controller.dispose();
+    });
   });
 }
 

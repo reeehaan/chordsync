@@ -11,6 +11,7 @@ class CloudSong {
     this.genres = const [],
     this.coverUrl,
     this.mine = false,
+    this.hasVocalTracks = false,
   });
 
   factory CloudSong.fromJson(Map<String, dynamic> json, {bool mine = false}) =>
@@ -23,6 +24,7 @@ class CloudSong {
         genres: _genres(json['genres']),
         coverUrl: _httpsOrNull(json['cover_url']),
         mine: mine,
+        hasVocalTracks: json['has_vocal_tracks'] == true,
       );
 
   /// What the phone keeps between launches, in the shape the API sends.
@@ -34,6 +36,7 @@ class CloudSong {
     'artist': artist,
     'genres': genres,
     'cover_url': coverUrl,
+    'has_vocal_tracks': hasVocalTracks,
   };
 
   final String jobId;
@@ -54,6 +57,10 @@ class CloudSong {
   /// True for a song the signed-in person analysed themselves, which only they
   /// can open. False for a song in the shared library.
   final bool mine;
+
+  /// Whether the song's vocals can be turned up and down: its singing and
+  /// the rest are kept as two tracks.
+  final bool hasVocalTracks;
 
   static String? _httpsOrNull(Object? value) =>
       value is String && Uri.tryParse(value)?.scheme == 'https' ? value : null;
@@ -92,6 +99,23 @@ class CloudAudioLink {
   final String? fileType;
 }
 
+/// Short-lived links to a song's two vocal tracks: the singing on its own and
+/// the song without it.
+class VocalTrackLinks {
+  const VocalTrackLinks({required this.vocals, required this.instrumental});
+
+  factory VocalTrackLinks.fromJson(Map<String, dynamic> json) =>
+      VocalTrackLinks(
+        vocals: CloudAudioLink.fromJson(json['vocals'] as Map<String, dynamic>),
+        instrumental: CloudAudioLink.fromJson(
+          json['instrumental'] as Map<String, dynamic>,
+        ),
+      );
+
+  final CloudAudioLink vocals;
+  final CloudAudioLink instrumental;
+}
+
 /// The shared library routes: songs analysed by any token holder.
 abstract interface class CloudLibraryApi {
   /// Every finished song, newest first.
@@ -103,4 +127,8 @@ abstract interface class CloudLibraryApi {
   Future<SharedTimeline> getSongTimeline(String jobId, {bool mine = false});
 
   Future<CloudAudioLink> getSongAudioLink(String jobId, {bool mine = false});
+
+  /// Links to the song's vocal tracks. Throws an [AnalysisApiException] with
+  /// code `vocal_tracks_not_found` when the song has none.
+  Future<VocalTrackLinks> getVocalTrackLinks(String jobId, {bool mine = false});
 }

@@ -198,6 +198,26 @@ class DioHostedAnalysisApi implements HostedAnalysisApi, CloudLibraryApi {
     );
   }
 
+  @override
+  Future<VocalTrackLinks> getVocalTrackLinks(
+    String jobId, {
+    bool mine = false,
+  }) async {
+    final response = await _send(
+      () async => _dio.get<Object?>(
+        mine
+            ? '/analysis/mine/${Uri.encodeComponent(jobId)}/vocal-tracks'
+            : '/analysis/library/${Uri.encodeComponent(jobId)}/vocal-tracks',
+        options: await _authorized(),
+      ),
+      malformed: 'Malformed vocal tracks response.',
+    );
+    return _parse(
+      () => VocalTrackLinks.fromJson(analysisJsonMap(response.data)),
+      'Malformed vocal tracks response.',
+    );
+  }
+
   /// The bearer header is added here, only for requests to the ChordSync API.
   /// The S3 upload uses a different client and never sees it.
   Future<Options> _authorized() async {

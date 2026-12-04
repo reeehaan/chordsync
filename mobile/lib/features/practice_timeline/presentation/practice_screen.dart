@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../analysis/application/analyzed_practice_session.dart';
+import '../../analysis/application/vocal_track_source.dart';
+import '../../analysis/data/analysis_client_errors.dart';
 import '../application/practice_audio_player.dart';
 import '../application/practice_playback_controller.dart';
 import '../application/practice_playback_status.dart';
@@ -21,6 +23,7 @@ import 'practice_stage_colors.dart';
 import 'practice_stage_theme.dart';
 import 'practice_transport_bar.dart';
 import 'song_sheet_lyrics.dart';
+import 'vocal_level_control.dart';
 
 class PracticeScreen extends StatefulWidget {
   const PracticeScreen({
@@ -30,6 +33,8 @@ class PracticeScreen extends StatefulWidget {
     this.sessionFactory,
     this.screenAwake = const WakelockScreenAwake(),
     this.onProgress,
+    this.onSessionChanged,
+    this.vocalTracks,
   }) : assert(
          audioPlayer == null || analyzedSession == null,
          'Provide either a fixture audio player or an analyzed session.',
@@ -44,6 +49,13 @@ class PracticeScreen extends StatefulWidget {
   /// got, so a caller can remember it (e.g. for a "continue practising" card)
   /// once this screen closes.
   final ValueChanged<Duration>? onProgress;
+
+  /// Called with the song as it now is (its vocal tracks downloaded, or its
+  /// vocal level changed), so it can be saved.
+  final ValueChanged<AnalyzedPracticeSession>? onSessionChanged;
+
+  /// Where to get a song's vocal tracks when they aren't on the phone yet.
+  final VocalTrackSource? vocalTracks;
 
   /// Shows the chord's length as one segment per beat. Turn this off to go
   /// back to the plain progress bar.
@@ -64,6 +76,16 @@ class _PracticeScreenState extends State<PracticeScreen> {
   Object? _loadError;
   int _capoFret = 0;
   bool _screenKeptAwake = false;
+
+  /// The song as it is now: it gains vocal tracks and a vocal level during
+  /// practice.
+  late AnalyzedPracticeSession? _session = widget.analyzedSession;
+
+  /// How far the vocal tracks have downloaded, while they are.
+  double? _vocalDownload;
+
+  /// The cloud turned out to have no vocal tracks for this song.
+  bool _vocalTracksMissing = false;
 
   @override
   void initState() {
@@ -178,6 +200,77 @@ class _PracticeScreenState extends State<PracticeScreen> {
     await _runAudioAction(() async {
       await _synchronizer!.setSpeed(speed);
     });
+    if (mounted) setState(() {});
+  }
+
+  /// Whether to show the vocal control: the song's tracks are here, or they
+  /// are in the cloud and this player can take them.
+  bool get _showVocalControl {
+    final player = _audioPlayer;
+    if (player == null) return false;
+    if (player.supportsVocalLevel) return true;
+    final session = _session;
+    return session != null &&
+        !_vocalTracksMissing &&
+        player.canAddVocalTracks &&
+        (widget.vocalTracks?.hasVocalTracks(session.job.jobId) ?? false);
+  }
+
+  Future<void> _getVocalTracks() async {
+    final source = widget.vocalTracks;
+    final session = _session;
+    final player = _audioPlayer;
+    if (source == null || session == null || player == null) return;
+    setState(() => _vocalDownload = 0);
+    try {
+      final updated = await source.downloadVocalTracks(
+        session,
+        onProgress: (value) {
+          if (mounted) setState(() => _vocalDownload = value);
+        },
+      );
+      await player.addVocalTracks(
+        vocals: updated.vocalsFile!,
+        instrumental: updated.instrumentalFile!,
+      );
+      _session = updated;
+      widget.onSessionChanged?.call(updated);
+    } on AnalysisApiException catch (error) {
+      if (!mounted) return;
+      if (error.code == 'vocal_tracks_not_found') {
+        _vocalTracksMissing = true;
+        _say("Vocal control isn't available for this song yet.");
+      } else {
+        _say("Couldn't download the vocal tracks. Try again.");
+      }
+    } on Object {
+      if (mounted) _say("Couldn't download the vocal tracks. Try again.");
+    }
+    if (mounted) setState(() => _vocalDownload = null);
+  }
+
+  void _say(String message) => ScaffoldMessenger.of(
+    context,
+  ).showSnackBar(SnackBar(content: Text(message)));
+
+  void _keepVocalLevel(double level) {
+    final session = _session;
+    if (session == null) return;
+    _session = session.withVocalLevel(level);
+    widget.onSessionChanged?.call(_session!);
+  }
+
+  Future<void> _setVocalLevel(double level) async {
+    final player = _audioPlayer;
+    if (player == null) return;
+    final setting = player.setVocalLevel(level);
+    setState(() {});
+    try {
+      await setting;
+    } on Object {
+      if (!mounted) return;
+      _say("The vocal tracks couldn't be played.");
+    }
     if (mounted) setState(() {});
   }
 
@@ -312,18 +405,45 @@ class _PracticeScreenState extends State<PracticeScreen> {
           // No rule between the chords and the lyrics, just a little air.
           const SizedBox(height: 12),
           Expanded(
-            child: Container(
-              key: const ValueKey('lyricsSection'),
-              color: PracticeStageColors.background,
-              child: state.isMusicOnly
-                  ? MusicOnlyLyrics(state: state)
-                  : SongSheetLyrics(
-                      timeline: displayTimeline,
-                      playbackTime: state.playbackTime,
-                      isPlaying:
-                          synchronizer.status == PracticePlaybackStatus.playing,
-                      speed: synchronizer.speed,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: Container(
+                    key: const ValueKey('lyricsSection'),
+                    color: PracticeStageColors.background,
+                    child: state.isMusicOnly
+                        ? MusicOnlyLyrics(state: state)
+                        : SongSheetLyrics(
+                            timeline: displayTimeline,
+                            playbackTime: state.playbackTime,
+                            isPlaying:
+                                synchronizer.status ==
+                                PracticePlaybackStatus.playing,
+                            speed: synchronizer.speed,
+                          ),
+                  ),
+                ),
+                // Vocal volume, right above the speed button and centred on
+                // it (the player bar's 40 pt side padding, 56 pt button).
+                if (_showVocalControl)
+                  Positioned(
+                    right: 40,
+                    bottom: 12,
+                    width: VocalLevelControl.expandedWidth,
+                    child: Align(
+                      alignment: Alignment.bottomCenter,
+                      heightFactor: 1,
+                      child: VocalLevelControl(
+                        level: _audioPlayer!.vocalLevel,
+                        onChanged: _setVocalLevel,
+                        onChangeEnd: _keepVocalLevel,
+                        ready: _audioPlayer!.supportsVocalLevel,
+                        downloadProgress: _vocalDownload,
+                        onGetTracks: _getVocalTracks,
+                      ),
                     ),
+                  ),
+              ],
             ),
           ),
           PracticeTransportBar(

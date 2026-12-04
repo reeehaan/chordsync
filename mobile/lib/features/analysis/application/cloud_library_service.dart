@@ -129,4 +129,64 @@ class CloudLibraryService {
     await library.save(session);
     return session;
   }
+
+  /// Brings [session]'s two vocal tracks onto this phone, saves the song with
+  /// them, and returns it. [onProgress] runs from 0 to 1 over both files.
+  /// Throws an [AnalysisApiException] with code `vocal_tracks_not_found` when
+  /// the song has none in the cloud.
+  Future<AnalyzedPracticeSession> downloadVocalTracks(
+    AnalyzedPracticeSession session, {
+    bool mine = false,
+    void Function(double progress)? onProgress,
+  }) async {
+    final jobId = session.job.jobId;
+    if (!_safeId.hasMatch(jobId)) {
+      throw const FormatException('Unexpected song id.');
+    }
+    final links = await api.getVocalTrackLinks(jobId, mine: mine);
+
+    final documents = await documentsDirectory();
+    final directory = Directory(p.join(documents.path, 'imported_audio'));
+    await directory.create(recursive: true);
+    File target(String name, CloudAudioLink link) {
+      final type = _audioTypes.contains(link.fileType) ? link.fileType : 'mp3';
+      return File(p.join(directory.path, 'cloud-$jobId-$name.$type'));
+    }
+
+    final vocals = target('vocals', links.vocals);
+    final instrumental = target('instrumental', links.instrumental);
+    final parts = [
+      File('${vocals.path}.part'),
+      File('${instrumental.path}.part'),
+    ];
+    try {
+      // One after the other, each half of the progress bar.
+      await downloader.download(
+        links.vocals.url,
+        parts[0].path,
+        onProgress: (value) => onProgress?.call(value / 2),
+      );
+      await downloader.download(
+        links.instrumental.url,
+        parts[1].path,
+        onProgress: (value) => onProgress?.call(0.5 + value / 2),
+      );
+      // Only now, with both complete, do they become real files: a song never
+      // ends up with one track and not the other.
+      await parts[0].rename(vocals.path);
+      await parts[1].rename(instrumental.path);
+    } on Object {
+      for (final part in parts) {
+        if (await part.exists()) await part.delete();
+      }
+      rethrow;
+    }
+
+    final updated = session.withVocalTracks(
+      vocals: vocals,
+      instrumental: instrumental,
+    );
+    await library.save(updated);
+    return updated;
+  }
 }

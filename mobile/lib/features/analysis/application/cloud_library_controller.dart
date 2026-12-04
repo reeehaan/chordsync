@@ -4,12 +4,14 @@ import '../data/cloud_library_api.dart';
 import '../data/cloud_song_list_cache.dart';
 import 'analyzed_practice_session.dart';
 import 'cloud_library_service.dart';
+import 'vocal_track_source.dart';
 
 enum CloudLibraryStatus { idle, loading, ready, failed }
 
 /// What the "From the cloud" section shows: the songs in the shared library,
 /// and the progress of any being downloaded to this phone.
-class CloudLibraryController extends ChangeNotifier {
+class CloudLibraryController extends ChangeNotifier
+    implements VocalTrackSource {
   CloudLibraryController({
     required this.service,
     this.onDownloaded,
@@ -54,6 +56,29 @@ class CloudLibraryController extends ChangeNotifier {
   CloudLibraryStatus get status => _status;
   List<CloudSong> get songs => _songs;
 
+  /// Songs whose vocal tracks are in the cloud, and whether each is the
+  /// person's own (fetched through their own routes) or a library song.
+  final _vocalTrackSongs = <String, bool>{};
+
+  void _noteVocalTracks(Iterable<CloudSong> songs) {
+    for (final song in songs) {
+      if (song.hasVocalTracks) _vocalTrackSongs[song.jobId] = song.mine;
+    }
+  }
+
+  @override
+  bool hasVocalTracks(String jobId) => _vocalTrackSongs.containsKey(jobId);
+
+  @override
+  Future<AnalyzedPracticeSession> downloadVocalTracks(
+    AnalyzedPracticeSession session, {
+    void Function(double progress)? onProgress,
+  }) => service.downloadVocalTracks(
+    session,
+    mine: _vocalTrackSongs[session.job.jobId] ?? false,
+    onProgress: onProgress,
+  );
+
   /// 0 to 1 for a song being downloaded, absent otherwise.
   double? progressOf(String jobId) => _progress[jobId];
   bool isDownloading(String jobId) => _progress.containsKey(jobId);
@@ -74,6 +99,7 @@ class CloudLibraryController extends ChangeNotifier {
       final saved = _snapshot;
       if (saved != null && _songs.isEmpty) {
         _songs = saved.songs;
+        _noteVocalTracks(_songs);
         _status = CloudLibraryStatus.ready;
         _notify();
       }
@@ -93,6 +119,7 @@ class CloudLibraryController extends ChangeNotifier {
       }
       try {
         _songs = await service.songs();
+        _noteVocalTracks(_songs);
         _status = CloudLibraryStatus.ready;
         _snapshot = CloudSongSnapshot(
           songs: _songs,
@@ -123,6 +150,7 @@ class CloudLibraryController extends ChangeNotifier {
     _bringing = true;
     try {
       final mine = await service.mySongs();
+      _noteVocalTracks(mine);
       final onPhone = await service.savedIds();
       for (final song in mine) {
         if (_disposed) return;

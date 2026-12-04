@@ -213,6 +213,8 @@ class _AudioImportScreenState extends State<AudioImportScreen> {
         analyzedSession: session,
         sessionFactory: widget.practiceSessionFactory,
         onProgress: (p) => position = p,
+        onSessionChanged: _saveSession,
+        vocalTracks: widget.cloudLibrary,
       ),
     );
     final closed = Navigator.of(context).push<void>(route);
@@ -223,6 +225,15 @@ class _AudioImportScreenState extends State<AudioImportScreen> {
       _lastPractised = session;
       _lastPosition = position;
     });
+  }
+
+  /// Keeps what changed about a song during practice: its downloaded vocal
+  /// tracks, or how loud its vocals were left.
+  Future<void> _saveSession(AnalyzedPracticeSession session) async {
+    final library = widget.sessionLibrary;
+    if (library == null) return;
+    await library.save(session);
+    await _loadSavedSessions();
   }
 
   Future<void> _setCleanChords(

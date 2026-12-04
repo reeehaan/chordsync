@@ -59,6 +59,12 @@ class _Api implements CloudLibraryApi {
     expiresInSeconds: 600,
     fileType: 'mp3',
   );
+
+  @override
+  Future<VocalTrackLinks> getVocalTrackLinks(
+    String jobId, {
+    bool mine = false,
+  }) async => throw UnimplementedError();
 }
 
 class _Downloader implements AudioDownloader {

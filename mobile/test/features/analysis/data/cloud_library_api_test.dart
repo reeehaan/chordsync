@@ -167,4 +167,90 @@ void main() {
       throwsA(isA<AnalysisDataException>()),
     );
   });
+
+  group('vocal tracks', () {
+    Map<String, Object?> track(String name, {String scheme = 'https'}) => {
+      'url': '$scheme://bucket.invalid/jobs/job-b/playback/$name.mp3?sig=1',
+      'expires_in_seconds': 600,
+      'file_type': 'mp3',
+    };
+
+    test('the song list says which songs have vocal tracks', () async {
+      final adapter = RecordingHttpAdapter(
+        (_) => jsonBody({
+          'songs': [
+            {
+              'job_id': 'job-a',
+              'title': 'With',
+              'created_at': '2026-01-01T00:00:00Z',
+              'has_vocal_tracks': true,
+            },
+            {
+              'job_id': 'job-b',
+              'title': 'Older',
+              'created_at': '2026-01-01T00:00:00Z',
+            },
+          ],
+        }, 200),
+      );
+      final songs = await _api(adapter).listSongs();
+      expect(songs.map((s) => s.hasVocalTracks), [true, false]);
+      expect(songs.first.toJson()['has_vocal_tracks'], isTrue);
+    });
+
+    test('reads both links, from the library or your own songs', () async {
+      final adapter = RecordingHttpAdapter(
+        (_) => jsonBody({
+          'vocals': track('vocals'),
+          'instrumental': track('instrumental'),
+        }, 200),
+      );
+      final api = _api(adapter);
+
+      final links = await api.getVocalTrackLinks('job-b');
+      await api.getVocalTrackLinks('job-b', mine: true);
+
+      expect(adapter.requests.map((r) => r.uri.path), [
+        '/analysis/library/job-b/vocal-tracks',
+        '/analysis/mine/job-b/vocal-tracks',
+      ]);
+      expect(links.vocals.url, contains('/vocals.mp3'));
+      expect(links.instrumental.url, contains('/instrumental.mp3'));
+      expect(links.vocals.expiresInSeconds, 600);
+    });
+
+    test('a song without tracks is an API error with its code', () async {
+      final adapter = RecordingHttpAdapter(
+        (_) => jsonBody({
+          'error': {
+            'code': 'vocal_tracks_not_found',
+            'message': 'This song has no vocal tracks yet.',
+          },
+        }, 404),
+      );
+      await expectLater(
+        _api(adapter).getVocalTrackLinks('job-b'),
+        throwsA(
+          isA<AnalysisApiException>().having(
+            (e) => e.code,
+            'code',
+            'vocal_tracks_not_found',
+          ),
+        ),
+      );
+    });
+
+    test('a track link that is not https is refused', () async {
+      final adapter = RecordingHttpAdapter(
+        (_) => jsonBody({
+          'vocals': track('vocals'),
+          'instrumental': track('instrumental', scheme: 'http'),
+        }, 200),
+      );
+      await expectLater(
+        _api(adapter).getVocalTrackLinks('job-b'),
+        throwsA(isA<AnalysisDataException>()),
+      );
+    });
+  });
 }
