@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none" stroke="#000" stroke-width="15" stroke-linecap="round" stroke-linejoin="round">
+  <!-- sparkle -->
+  <path d="M205 32 Q210 64 250 76 Q210 88 205 120 Q200 88 160 76 Q200 64 205 32 Z"/>
+  <!-- two joined notes -->
+  <path d="M57 168 L150 142 L150 170 L57 196 Z"/>
+  <path d="M57 196 V268"/>
+  <path d="M150 170 V245"/>
+  <circle cx="35" cy="272" r="20"/>
+  <circle cx="128" cy="249" r="20"/>
+  <!-- single note -->
+  <circle cx="455" cy="320" r="22"/>
+  <path d="M477 318 V262 L500 248"/>
+  <!-- microphone head and band -->
+  <circle cx="365" cy="140" r="78"/>
+  <rect x="305" y="137" width="120" height="26" rx="13" transform="rotate(40 365 150)"/>
+  <!-- handle, collar -->
+  <path d="M352 217 L170 375"/>
+  <path d="M288 153 L130 335"/>
+  <path d="M130 335 L170 375"/>
+  <path d="M164 299 L206 341"/>
+  <!-- cable -->
+  <path d="M142 380 C105 410 130 472 205 470 C290 462 320 355 350 352 C395 350 405 420 388 445"/>
+</svg>

@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../design_system/haptics.dart';
 import '../../../design_system/motion.dart';
@@ -46,6 +49,9 @@ class VocalLevelControl extends StatefulWidget {
   static const expandedWidth = 56.0;
   static const expandedHeight = 168.0;
 
+  /// The open bar folds away by itself this long after the last touch.
+  static const autoCollapseAfter = Duration(seconds: 3);
+
   @override
   State<VocalLevelControl> createState() => _VocalLevelControlState();
 }
@@ -59,6 +65,15 @@ class _VocalLevelControlState extends State<VocalLevelControl> {
 
   bool get _downloading => widget.downloadProgress != null;
 
+  Timer? _foldTimer;
+  bool _dragging = false;
+
+  void _restartFoldTimer() {
+    _foldTimer?.cancel();
+    if (!_open || _dragging) return;
+    _foldTimer = Timer(VocalLevelControl.autoCollapseAfter, _close);
+  }
+
   @override
   void didUpdateWidget(VocalLevelControl oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -66,6 +81,7 @@ class _VocalLevelControlState extends State<VocalLevelControl> {
       _openWhenReady = false;
       _open = true;
       _levelWhenOpened = widget.level;
+      _restartFoldTimer();
     } else if (oldWidget.downloadProgress != null &&
         !_downloading &&
         !widget.ready) {
@@ -87,17 +103,20 @@ class _VocalLevelControlState extends State<VocalLevelControl> {
       _open = !_open;
       if (_open) _levelWhenOpened = widget.level;
     });
+    _restartFoldTimer();
     if (!_open) _reportEnd();
   }
 
   void _close() {
     if (!_open) return;
+    _foldTimer?.cancel();
     setState(() => _open = false);
     _reportEnd();
   }
 
   @override
   void dispose() {
+    _foldTimer?.cancel();
     // Leaving the screen with the bar open still keeps the new level.
     if (_open) _reportEnd();
     super.dispose();
@@ -112,6 +131,7 @@ class _VocalLevelControlState extends State<VocalLevelControl> {
   /// Sets the level from a point on the bar: the top is full, the bottom is
   /// muted.
   void _setFrom(double dy) {
+    _restartFoldTimer();
     final next = (1 - dy / VocalLevelControl.expandedHeight).clamp(0.0, 1.0);
     final rounded = (next * 100).round() / 100;
     if (rounded == widget.level) return;
@@ -122,8 +142,10 @@ class _VocalLevelControlState extends State<VocalLevelControl> {
     widget.onChanged(rounded);
   }
 
-  void _step(double by) =>
-      widget.onChanged((widget.level + by).clamp(0.0, 1.0).toDouble());
+  void _step(double by) {
+    _restartFoldTimer();
+    widget.onChanged((widget.level + by).clamp(0.0, 1.0).toDouble());
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -161,10 +183,26 @@ class _VocalLevelControlState extends State<VocalLevelControl> {
             onTap: _open ? null : _tapButton,
             onTapUp: _open ? (d) => _setFrom(d.localPosition.dy) : null,
             onVerticalDragStart: _open
-                ? (d) => _setFrom(d.localPosition.dy)
+                ? (d) {
+                    _dragging = true; // Never fold under a finger.
+                    _foldTimer?.cancel();
+                    _setFrom(d.localPosition.dy);
+                  }
                 : null,
             onVerticalDragUpdate: _open
                 ? (d) => _setFrom(d.localPosition.dy)
+                : null,
+            onVerticalDragEnd: _open
+                ? (_) {
+                    _dragging = false;
+                    _restartFoldTimer();
+                  }
+                : null,
+            onVerticalDragCancel: _open
+                ? () {
+                    _dragging = false;
+                    _restartFoldTimer();
+                  }
                 : null,
             child: AnimatedContainer(
               key: const ValueKey('vocalLevelControl'),
@@ -235,11 +273,8 @@ class _VocalLevelControlState extends State<VocalLevelControl> {
                   SizedBox(
                     height: VocalLevelControl.collapsedSize,
                     child: Center(
-                      child: Icon(
-                        widget.level == 0
-                            ? Icons.mic_off_rounded
-                            : Icons.mic_rounded,
-                        size: 22,
+                      child: _MicIcon(
+                        muted: widget.level == 0,
                         color: _open
                             ? (widget.level > 0.1
                                   ? PracticeStageColors.player
@@ -273,6 +308,50 @@ class _VocalLevelControlState extends State<VocalLevelControl> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The karaoke mic drawing (`assets/icons/vocal_mic.svg`), with a slash over
+/// it when the vocals are muted.
+class _MicIcon extends StatelessWidget {
+  const _MicIcon({required this.muted, required this.color});
+
+  final bool muted;
+  final Color color;
+
+  static const size = 28.0;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          SvgPicture.asset(
+            'assets/icons/vocal_mic.svg',
+            key: const ValueKey('vocalMicIcon'),
+            width: size,
+            height: size,
+            colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+          ),
+          if (muted)
+            Transform.rotate(
+              angle: -0.785,
+              child: Container(
+                key: const ValueKey('vocalMicSlash'),
+                width: size + 4,
+                height: 2.5,
+                decoration: BoxDecoration(
+                  color: color,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

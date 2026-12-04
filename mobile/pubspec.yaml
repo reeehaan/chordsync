@@ -77,6 +77,7 @@ flutter:
     - assets/practice_timeline/extended_chords_sample.json
     - assets/icons/source_providers/
     - assets/icons/chordsync_icon.svg
+    - assets/icons/vocal_mic.svg
     - assets/audio/splash_harmonics.wav
     - assets/auth/
 

@@ -163,6 +163,68 @@ void main() {
     expect(saved.single.vocalLevel, 0);
   });
 
+  testWidgets('the bar folds by itself a few seconds after the last change', (
+    tester,
+  ) async {
+    final player = FakePracticeAudioPlayer(supportsVocalLevel: true);
+    final saved = <AnalyzedPracticeSession>[];
+    await open(tester, player, onSessionChanged: saved.add);
+
+    await tester.tap(control);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(control).height, 168);
+
+    // A change restarts the countdown.
+    await tester.pump(const Duration(seconds: 2));
+    final bar = tester.getRect(control);
+    await tester.tapAt(bar.center);
+    await tester.pump(const Duration(seconds: 2));
+    expect(tester.getSize(control).height, 168, reason: 'only 2 s since touch');
+
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(control).height, 44);
+    expect(saved.single.vocalLevel, isNot(1), reason: 'the level is kept');
+  });
+
+  testWidgets('the bar does not fold while a finger is dragging it', (
+    tester,
+  ) async {
+    await open(tester, FakePracticeAudioPlayer(supportsVocalLevel: true));
+    await tester.tap(control);
+    await tester.pumpAndSettle();
+
+    final bar = tester.getRect(control);
+    final finger = await tester.startGesture(bar.center);
+    await finger.moveBy(const Offset(0, 20));
+    await tester.pump(const Duration(seconds: 5));
+    expect(tester.getSize(control).height, 168);
+
+    await finger.up();
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(control).height, 44);
+  });
+
+  testWidgets('the mic is the karaoke drawing, slashed when muted', (
+    tester,
+  ) async {
+    await open(tester, FakePracticeAudioPlayer(supportsVocalLevel: true));
+    expect(find.byKey(const ValueKey('vocalMicIcon')), findsOneWidget);
+    expect(find.byKey(const ValueKey('vocalMicSlash')), findsNothing);
+
+    await tester.tap(control);
+    await tester.pumpAndSettle();
+    final bar = tester.getRect(control);
+    await tester.dragFrom(
+      bar.topCenter + const Offset(0, 10),
+      const Offset(0, 300),
+    );
+    await tester.pump();
+    expect(find.byKey(const ValueKey('vocalMicSlash')), findsOneWidget);
+    await tester.pumpAndSettle(const Duration(seconds: 4));
+  });
+
   testWidgets('first tap downloads the tracks, with a ring, then opens', (
     tester,
   ) async {

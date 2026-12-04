@@ -42,7 +42,7 @@ void main() {
   testWidgets('starts as a small mic button', (tester) async {
     await tester.pumpWidget(host());
     expect(tester.getSize(control), const Size(44, 44));
-    expect(find.byIcon(Icons.mic_rounded), findsOneWidget);
+    expect(find.byKey(const ValueKey('vocalMicIcon')), findsOneWidget);
     expect(find.text('100%'), findsNothing);
   });
 
@@ -72,7 +72,7 @@ void main() {
     await gesture.up();
     await tester.pump();
     expect(level, 0);
-    expect(find.byIcon(Icons.mic_off_rounded), findsOneWidget);
+    expect(find.byKey(const ValueKey('vocalMicSlash')), findsOneWidget);
   });
 
   testWidgets('a tap on the bar jumps to that level', (tester) async {
