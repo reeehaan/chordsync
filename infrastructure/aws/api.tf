@@ -123,9 +123,12 @@ locals {
     "GET /analysis/library",
     "GET /analysis/library/{job_id}/result",
     "GET /analysis/library/{job_id}/audio",
+    # The song's two tracks (singing / the rest) for the vocal volume control.
+    "GET /analysis/library/{job_id}/vocal-tracks",
     # A signed-in user's own songs: read-only, answered only for their own account.
     "GET /analysis/mine",
     "GET /analysis/mine/{job_id}/audio",
+    "GET /analysis/mine/{job_id}/vocal-tracks",
     # The signed-in person's own profile (name, birth year, genres, level).
     "GET /me/profile",
     "PUT /me/profile",

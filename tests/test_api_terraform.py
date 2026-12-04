@@ -167,8 +167,10 @@ def test_only_the_hosted_routes_are_exposed():
         "GET /analysis/library",
         "GET /analysis/library/{job_id}/result",
         "GET /analysis/library/{job_id}/audio",
+        "GET /analysis/library/{job_id}/vocal-tracks",
         "GET /analysis/mine",
         "GET /analysis/mine/{job_id}/audio",
+        "GET /analysis/mine/{job_id}/vocal-tracks",
         "GET /me/profile",
         "PUT /me/profile",
     }
