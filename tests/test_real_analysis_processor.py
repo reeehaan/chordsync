@@ -123,7 +123,7 @@ class FakePipelineRunner:
         return argv[3]
 
     def _write_output(self, stage: str, argv: list[str]) -> None:
-        if stage == "preprocess":
+        if stage in {"preprocess", "stereo-preprocess"}:
             output = Path(argv[argv.index("--output") + 1])
             output.parent.mkdir(parents=True, exist_ok=True)
             output.write_bytes(b"RIFF normalized synthetic audio")

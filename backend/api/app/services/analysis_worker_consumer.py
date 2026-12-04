@@ -78,10 +78,13 @@ class AnalysisWorkerConsumer:
         *,
         heartbeat_factory: HeartbeatFactory | None = None,
         playback_encoder: Callable[[Path, bytes], PlaybackAudio] = original_playback,
+        stem_encoder: Callable[[Path], bytes] | None = None,
         sleep: Callable[[float], None] = time.sleep,
     ) -> None:
         self._sleep = sleep
         self._playback_encoder = playback_encoder
+        # Encodes a vocal-control track; None publishes songs without them.
+        self._stem_encoder = stem_encoder
         self._queue = queue
         self._repository = repository
         self._storage = storage
@@ -177,13 +180,22 @@ class AnalysisWorkerConsumer:
                 job.job_id,
             )
             raise
-        timeline = self._processor.process(source.path, source_title=job.title)
+        # The real processor also hands back the song's vocal-control tracks;
+        # simpler processors only give the timeline.
+        analyze = getattr(self._processor, "analyze", None)
+        if callable(analyze):
+            outcome = analyze(source.path, source_title=job.title)
+            timeline, stems = outcome.timeline, outcome.playback_stems
+        else:
+            timeline = self._processor.process(source.path, source_title=job.title)
+            stems = None
         latest = self._repository.get(job.job_id)
         if latest is None or latest.status is CloudJobStatus.CANCELLED:
             return WorkerOutcome.ACKNOWLEDGED_STALE
         if latest.status is not CloudJobStatus.PROCESSING:
             return WorkerOutcome.RELEASED_BUSY
         playback = self._playback_encoder(source.path, source.content)
+        vocals, instrumental = self._encode_stems(job.job_id, stems)
         self._publisher.publish(
             PublicationRequest(
                 job_id=job.job_id,
@@ -194,9 +206,29 @@ class AnalysisWorkerConsumer:
                     timeline.model_dump(mode="json"),
                     separators=(",", ":"),
                 ).encode("utf-8"),
+                vocals_bytes=vocals,
+                instrumental_bytes=instrumental,
             )
         )
         return WorkerOutcome.COMPLETED
+
+    def _encode_stems(
+        self, job_id: str, stems: object | None
+    ) -> tuple[bytes | None, bytes | None]:
+        """Both tracks as MP3s, or neither: a song is never failed over them."""
+        if stems is None or self._stem_encoder is None:
+            return None, None
+        try:
+            return (
+                self._stem_encoder(stems.vocals),
+                self._stem_encoder(stems.instrumental),
+            )
+        except Exception:  # noqa: BLE001 - optional extra
+            logger.warning(
+                "job %s: vocal tracks could not be encoded; publishing without them",
+                job_id,
+            )
+            return None, None
 
     def _handle_failure(
         self,

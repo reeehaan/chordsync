@@ -64,3 +64,38 @@ def prepare_playback(path: Path, content: bytes) -> PlaybackAudio:
     if not encoded or len(encoded) >= len(content):
         return original  # nothing gained
     return PlaybackAudio(encoded, ".mp3", "audio/mpeg")
+
+
+STEM_BITRATE = "192k"
+
+
+def encode_stem(path: Path) -> bytes:
+    """One of the song's two vocal-control tracks as a stereo MP3.
+
+    Raises on any failure: a track is either encoded properly or left out.
+    """
+    ffmpeg = shutil.which("ffmpeg")
+    if ffmpeg is None:
+        raise RuntimeError("ffmpeg is not available")
+    with tempfile.TemporaryDirectory() as folder:
+        target = Path(folder) / "stem.mp3"
+        completed = subprocess.run(
+            [
+                ffmpeg, "-nostdin", "-loglevel", "error", "-y",
+                "-protocol_whitelist", "file",
+                "-i", str(path),
+                "-vn", "-map_metadata", "-1", "-ac", "2",
+                "-codec:a", "libmp3lame", "-b:a", STEM_BITRATE,
+                str(target),
+            ],
+            capture_output=True,
+            shell=False,
+            check=False,
+            timeout=ENCODE_TIMEOUT_SECONDS,
+        )
+        if completed.returncode != 0 or not target.is_file():
+            raise RuntimeError("stem encoding failed")
+        encoded = target.read_bytes()
+    if not encoded:
+        raise RuntimeError("stem encoding produced nothing")
+    return encoded

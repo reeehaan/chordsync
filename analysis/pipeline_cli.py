@@ -18,10 +18,12 @@ def _write_json(path: Path, payload: object) -> None:
     path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
 
 
-def run_preprocessing(input_path: Path, output_path: Path) -> None:
+def run_preprocessing(
+    input_path: Path, output_path: Path, *, channels: int = 1
+) -> None:
     from analysis.preprocessing.audio_preprocessor import preprocess_audio
 
-    preprocess_audio(input_path, output_path)
+    preprocess_audio(input_path, output_path, channels=channels)
 
 
 def run_chord_analysis(input_path: Path, output_path: Path) -> None:
@@ -187,7 +189,7 @@ def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="ChordSync analysis stage runner")
     subparsers = parser.add_subparsers(dest="stage", required=True)
 
-    for stage in ("preprocess", "chords", "beats"):
+    for stage in ("preprocess", "stereo-preprocess", "chords", "beats"):
         stage_parser = subparsers.add_parser(stage)
         stage_parser.add_argument("--input", type=Path, required=True)
         stage_parser.add_argument("--output", type=Path, required=True)
@@ -233,6 +235,8 @@ def main(argv: list[str] | None = None) -> None:
     arguments = parse_arguments(argv)
     if arguments.stage == "preprocess":
         run_preprocessing(arguments.input, arguments.output)
+    elif arguments.stage == "stereo-preprocess":
+        run_preprocessing(arguments.input, arguments.output, channels=2)
     elif arguments.stage == "chords":
         run_chord_analysis(arguments.input, arguments.output)
     elif arguments.stage == "btc-chords":

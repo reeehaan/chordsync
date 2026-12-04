@@ -18,14 +18,18 @@ PROBE_TIMEOUT_SECONDS = 30
 PREPROCESS_TIMEOUT_SECONDS = 600
 
 
-def preprocess_audio(input_path: Path, output_path: Path) -> Path:
+def preprocess_audio(
+    input_path: Path, output_path: Path, *, channels: int = 1
+) -> Path:
     """
     Convert an audio file into a standard analysis format:
     - WAV
-    - mono
+    - mono (or stereo with ``channels=2``, for the stereo vocal split)
     - 44.1 kHz
     - PCM 16-bit
     """
+    if channels not in (1, 2):
+        raise ValueError("channels must be 1 or 2")
 
     input_path = _require_local_path(input_path, "Input audio")
     output_path = _require_local_path(output_path, "Output audio")
@@ -42,7 +46,7 @@ def preprocess_audio(input_path: Path, output_path: Path) -> Path:
         "-i",
         str(input_path),
         "-ac",
-        "1",
+        str(channels),
         "-ar",
         str(TARGET_SAMPLE_RATE),
         "-c:a",

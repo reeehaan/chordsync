@@ -212,6 +212,12 @@ class AnalysisPipelineConfig:
     chord_extensions_enabled: bool = False
     btc_large_checkpoint: Path | None = None
     chord_extensions_timeout: float = 300.0
+    # Split the song into vocals and the rest from the stereo original (with
+    # Demucs clipping each track instead of turning it down), and keep both as
+    # tracks for the app's vocal volume control. The lyric stages still get
+    # mono vocals at the usual path. Off here so the old mono split stays the
+    # default for direct construction; the worker's environment turns it on.
+    stereo_separation_enabled: bool = False
 
     @classmethod
     def local(cls) -> "AnalysisPipelineConfig":
@@ -300,6 +306,9 @@ class AnalysisPipelineConfig:
             ),
             # Beside the standard checkpoint unless told otherwise: that is where
             # the worker installs it.
+            stereo_separation_enabled=_enabled_by_default(
+                "CHORDSYNC_STEREO_SEPARATION_ENABLED"
+            ),
             btc_large_checkpoint=_optional_path("CHORDSYNC_BTC_LARGE_CHECKPOINT")
             or (
                 btc_checkpoint.with_name("btc_model_large_voca.pt")
@@ -368,6 +377,30 @@ class JobWorkspace:
         )
 
     @property
+    def stereo_source(self) -> Path:
+        """The upload decoded to stereo, for the stereo split."""
+        return self.root / "stereo_source.wav"
+
+    @property
+    def stereo_separation_directory(self) -> Path:
+        return self.root / "separated_stereo"
+
+    @property
+    def stereo_vocals(self) -> Path:
+        """The singing, in stereo: the app's vocal track."""
+        return (
+            self.stereo_separation_directory
+            / self.demucs_model
+            / self.stereo_source.stem
+            / "vocals.wav"
+        )
+
+    @property
+    def stereo_instrumental(self) -> Path:
+        """The song without the singing, in stereo: the app's other track."""
+        return self.stereo_vocals.with_name("no_vocals.wav")
+
+    @property
     def whisperx_directory(self) -> Path:
         return self.root / "whisperx"
 
@@ -388,12 +421,50 @@ class AnalysisOutcome:
     reference_identity_confidence: IdentityConfidence | None = None
     lyrics_verification_diagnostics: LyricsVerificationDiagnostics | None = None
     lyrics_timing_provenance: tuple[CorrectionTimingProvenance, ...] = ()
+    # The song's two stereo tracks for the vocal volume control, when made.
+    playback_stems: "PlaybackStems | None" = None
+
+
+@dataclass(frozen=True)
+class PlaybackStems:
+    """The singing and the rest, as WAV files in the job's workspace (deleted
+    with it, so publish them before the workspace goes)."""
+
+    vocals: Path
+    instrumental: Path
 
 
 @dataclass(frozen=True)
 class _FusionLyrics:
     whisperx_path: Path
     verification: ProductionLyricsVerificationResult | None = None
+
+
+def stereo_separation_command(
+    demucs_executable: Path,
+    demucs_model: str,
+    workspace: JobWorkspace,
+    *,
+    device: str = "cpu",
+) -> list[str]:
+    """The Demucs run that splits the stereo original into the singing and the
+    rest. Shared with the backfill script, so old songs get the same tracks."""
+    return [
+        str(demucs_executable),
+        "-n",
+        demucs_model,
+        "--two-stems",
+        "vocals",
+        # Clip the odd peak rather than turning the whole track down, so the
+        # two tracks add back up to the original's loudness.
+        "--clip-mode",
+        "clamp",
+        "-d",
+        device,
+        "-o",
+        str(workspace.stereo_separation_directory),
+        str(workspace.stereo_source),
+    ]
 
 
 class RealAnalysisProcessor:
@@ -447,7 +518,7 @@ class RealAnalysisProcessor:
         )
         self._run_beats(workspace)
         practice_regions = self._run_practice_regions(workspace, job_id)
-        self._run_separation(workspace)
+        self._run_separation(workspace, input_path)
         fusion_chords = self._run_chord_extensions(workspace, job_id)
         if reference is None:
             # LRCLIB errors come and go. Several minutes have passed, so try once
@@ -487,6 +558,20 @@ class RealAnalysisProcessor:
             lyrics_timing_provenance=(
                 verification.timing_provenance if verification else ()
             ),
+            playback_stems=self._playback_stems(workspace),
+        )
+
+    def _playback_stems(self, workspace: JobWorkspace) -> PlaybackStems | None:
+        if not self._config.stereo_separation_enabled:
+            return None
+        if not (
+            workspace.stereo_vocals.is_file()
+            and workspace.stereo_instrumental.is_file()
+        ):
+            return None
+        return PlaybackStems(
+            vocals=workspace.stereo_vocals,
+            instrumental=workspace.stereo_instrumental,
         )
 
     def _require_configured_chord_estimator(self) -> None:
@@ -615,7 +700,10 @@ class RealAnalysisProcessor:
             workspace.chordino_diagnostic,
         )
 
-    def _run_separation(self, workspace: JobWorkspace) -> None:
+    def _run_separation(self, workspace: JobWorkspace, input_path: Path) -> None:
+        if self._config.stereo_separation_enabled:
+            self._run_stereo_separation(workspace, input_path)
+            return
         self._run_stage(
             "separate",
             [
@@ -634,6 +722,51 @@ class RealAnalysisProcessor:
             workspace.vocals,
             json_output=False,
         )
+
+    def _run_stereo_separation(
+        self, workspace: JobWorkspace, input_path: Path
+    ) -> None:
+        """One Demucs run on the stereo original serves both the lyrics and the
+        app's vocal tracks. The lyric stages read the vocals mixed down to mono
+        at the same path and in the same format as the mono split made."""
+        self._run_stage(
+            "stereo preprocess",
+            self._module_command(
+                self._config.api_python,
+                "stereo-preprocess",
+                input_path,
+                workspace.stereo_source,
+            ),
+            self._config.preprocessing_timeout,
+            workspace.stereo_source,
+            json_output=False,
+        )
+        self._run_stage(
+            "separate",
+            stereo_separation_command(
+                self._config.demucs_executable,
+                self._config.demucs_model,
+                workspace,
+            ),
+            self._config.separation_timeout,
+            workspace.stereo_vocals,
+            json_output=False,
+        )
+        for stereo, mono in (
+            (workspace.stereo_vocals, workspace.vocals),
+            (workspace.stereo_instrumental, workspace.instrumental),
+        ):
+            # The ordinary preprocess stage makes exactly the mono 44.1 kHz
+            # 16-bit WAV the lyric stages read.
+            self._run_stage(
+                "mono mixdown",
+                self._module_command(
+                    self._config.api_python, "preprocess", stereo, mono
+                ),
+                self._config.preprocessing_timeout,
+                mono,
+                json_output=False,
+            )
 
     def _run_chord_extensions(self, workspace: JobWorkspace, job_id: str) -> Path:
         """The chords file to publish: with 7th/sus chords added where trusted.

@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
 
-from analysis.preprocessing.playback_encoder import prepare_playback
+from analysis.preprocessing.playback_encoder import encode_stem, prepare_playback
 from backend.api.app.services.analysis_worker_consumer import (
     AnalysisWorkerConsumer,
     WorkerOutcome,
@@ -146,6 +146,7 @@ def build_consumer(config: CloudRuntimeConfig) -> AnalysisWorkerConsumer:
             extra_workspace_roots=(processor.workspace_root,),
         ),
         playback_encoder=prepare_playback,
+        stem_encoder=encode_stem,
     )
 
 
