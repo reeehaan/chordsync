@@ -38,3 +38,53 @@ private S3 and worker ephemeral storage only, read only by the worker task
 role, manifest `"license_status": "approved"`, and re-review before any public
 release, commercial use, distribution outside the private AWS account, or if
 upstream publishes terms for the weights.
+
+## Change recorded 2026-12-04: separated tracks are given to app users
+
+**Status of this change: for the project owner to confirm.** The approval above
+was given on 2026-10-12 for the weights and for the worker's own use of the
+separated audio. This section records a new use so that it is a decision made
+on purpose and not a side effect. It is not a finding that the new use is
+allowed.
+
+### What changed
+
+The worker used to keep the separated vocals and instrumental files only inside
+its temporary workspace and delete them when the job ended. Since the vocal
+volume feature (`docs/cloud/vocal-tracks.md`) it also encodes both as MP3 files,
+stores them in the private artifact bucket next to the song's playback audio,
+and the API gives short-lived download links for them to signed-in app users
+(shared library songs to any app token, private songs only to their owner). The
+phone keeps them so the person can turn the singing up and down.
+
+### What did not change
+
+- The weights are still not redistributed: not in the app, not in any image, not
+  publicly accessible, and read only by the worker task role.
+- The tracks are made from songs that people uploaded to the private demo, and
+  they are given only to people who can already download those same songs.
+- Scope is still private, non-commercial, and the private AWS account.
+
+### Why it needs a decision
+
+The tracks are output of the model, sent outside the AWS account to people's
+phones. Condition 1 above ("private S3 and worker ephemeral storage only") and
+the re-review trigger "distribution outside the private AWS account" were
+written about the weights. Whether the model's output counts is not settled by
+anything in the upstream notes, which state no terms for outputs, and the
+training data (MUSDB18-HQ plus 800 songs) is the source of the original
+uncertainty. The separated audio also contains the original recordings of the
+people who uploaded them.
+
+### Options for the owner
+
+1. Accept it for the same narrow scope (private demo, non-commercial) and keep
+   this section as the record. Re-review before any public or commercial
+   release, as already required.
+2. Not accept it: switch the feature off by setting
+   `CHORDSYNC_STEREO_SEPARATION_ENABLED=false` on the worker (no new songs get
+   tracks) and stop handing out links. Songs already analysed keep their tracks
+   in storage until deleted; see "Removing tracks" in `docs/cloud/vocal-tracks.md`.
+
+Re-review triggers are unchanged and now also include: any public or commercial
+release, or giving the tracks to anyone who could not already download the song.

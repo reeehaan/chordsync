@@ -17,7 +17,9 @@ one IaC system only.
 - MUSIC_ONLY remains disabled.
 - No Spotify synchronized playback.
 - The exact analyzed source is retained as playback; worker intermediates are
-  local and disposable.
+  local and disposable. The one addition is a song's two vocal-control tracks
+  (`playback/vocals.mp3` and `playback/instrumental.mp3`), encoded after the
+  analysis and kept with the playback file (`docs/cloud/vocal-tracks.md`).
 
 ```text
 Flutter

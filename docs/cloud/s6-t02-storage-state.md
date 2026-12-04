@@ -57,10 +57,16 @@ Artifact roles:
 - `SOURCE_UPLOAD`: transient upload staging, approximately 24 hours after
   successful publication;
 - `PLAYBACK_AUDIO`: exact analyzed recording, retained while the saved result
-  exists;
+  exists. The song's two vocal-control tracks (`vocals.mp3` and
+  `instrumental.mp3`) use this role too and are retained with it; see
+  `docs/cloud/vocal-tracks.md`;
 - `TIMELINE_RESULT`: SharedTimeline JSON, retained with playback;
 - `OPTIONAL_DEBUG_ARTIFACT`: private, short-lived, and disabled unless needed;
-- analysis intermediates: worker-local only, never object-storage artifacts.
+- analysis intermediates (the separation WAV files and similar): worker-local
+  only, never object-storage artifacts. The two vocal-control tracks are not
+  these intermediates: they are MP3 copies encoded after the analysis and
+  published as playback artifacts. The WAV files they come from are still
+  deleted with the workspace.
 
 Local emulation uses `storage/cloud_local/`, already excluded by the repository
 Git ignore and Docker build context.
@@ -72,6 +78,8 @@ Demo keys do not pretend a user identity exists:
 ```text
 jobs/{job_id}/source/input.{ext}
 jobs/{job_id}/playback/audio.{ext}
+jobs/{job_id}/playback/vocals.mp3          (optional, songs analysed since 2026-12-04)
+jobs/{job_id}/playback/instrumental.mp3    (optional, with vocals.mp3)
 jobs/{job_id}/results/timeline.json
 jobs/{job_id}/debug/{safe-name}
 ```
@@ -90,15 +98,21 @@ Required order:
 
 1. analysis finishes into worker-local output;
 2. publish exact source bytes as `PLAYBACK_AUDIO`;
-3. publish SharedTimeline as `TIMELINE_RESULT`;
-4. verify both objects exist;
-5. conditionally transition `PROCESSING` to `COMPLETED` with both logical keys.
+3. publish the two vocal-control tracks as `PLAYBACK_AUDIO`, when the worker
+   made them. This step is best effort and both-or-neither: if either track
+   fails to encode or store, neither is recorded and the job still completes;
+4. publish SharedTimeline as `TIMELINE_RESULT`. It goes after the tracks, so a
+   completed job never points at tracks that are not there yet;
+5. verify the playback and timeline objects exist;
+6. conditionally transition `PROCESSING` to `COMPLETED` with the logical keys
+   (and the two track keys, when there are tracks).
 
 If publication fails, the durable state remains `PROCESSING`; deterministic
 keys make retry safe. A playback object left by a timeline failure is overwritten
 with the same analyzed bytes on retry. A duplicate delivery of an already
 completed job only succeeds when both required retained artifacts exist and does
-not rerun publication.
+not rerun publication. The vocal-control tracks are optional and are not among
+the required artifacts.
 
 ## Cleanup
 
