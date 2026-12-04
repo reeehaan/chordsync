@@ -79,6 +79,20 @@ class ArtifactKeyFactory:
             f"{self._prefix(job_id)}/playback/audio{_safe_extension(extension)}",
         )
 
+    def playback_vocals(self, job_id: str) -> ArtifactKey:
+        """The song's singing on its own, for the app's vocal volume control."""
+        return ArtifactKey(
+            ArtifactRole.PLAYBACK_AUDIO,
+            f"{self._prefix(job_id)}/playback/vocals.mp3",
+        )
+
+    def playback_instrumental(self, job_id: str) -> ArtifactKey:
+        """The song with the singing taken out, played under the vocals."""
+        return ArtifactKey(
+            ArtifactRole.PLAYBACK_AUDIO,
+            f"{self._prefix(job_id)}/playback/instrumental.mp3",
+        )
+
     def timeline(self, job_id: str) -> ArtifactKey:
         return ArtifactKey(
             ArtifactRole.TIMELINE_RESULT,

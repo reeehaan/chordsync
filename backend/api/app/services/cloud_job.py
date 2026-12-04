@@ -96,6 +96,14 @@ class CloudJobRecord:
     superseded_by: str | None = None
     # A small cover image kept next to the song's audio, when its file had one.
     cover_object_key: str | None = None
+    # The song split into its singing and the rest, so the app can turn the
+    # vocals up and down. Added later: older songs have neither until backfilled.
+    vocals_object_key: str | None = None
+    instrumental_object_key: str | None = None
+
+    @property
+    def has_vocal_tracks(self) -> bool:
+        return bool(self.vocals_object_key and self.instrumental_object_key)
 
     def validate(self) -> None:
         if (
@@ -111,6 +119,8 @@ class CloudJobRecord:
             self.playback_object_key,
             self.timeline_object_key,
             self.cover_object_key,
+            self.vocals_object_key,
+            self.instrumental_object_key,
         ):
             if key is not None:
                 _validate_object_key(key)
@@ -169,6 +179,8 @@ class CloudJobRecord:
             "genre_source": self.genre_source,
             "superseded_by": self.superseded_by,
             "cover_object_key": self.cover_object_key,
+            "vocals_object_key": self.vocals_object_key,
+            "instrumental_object_key": self.instrumental_object_key,
         }
 
     @classmethod
@@ -217,6 +229,10 @@ class CloudJobRecord:
             genre_source=_optional_text(value.get("genre_source")),
             superseded_by=_optional_text(value.get("superseded_by")),
             cover_object_key=_optional_text(value.get("cover_object_key")),
+            vocals_object_key=_optional_text(value.get("vocals_object_key")),
+            instrumental_object_key=_optional_text(
+                value.get("instrumental_object_key")
+            ),
         )
         record.validate()
         return record

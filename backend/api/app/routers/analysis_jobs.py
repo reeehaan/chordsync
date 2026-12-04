@@ -33,6 +33,7 @@ from backend.api.app.models.analysis_job import (
     LibrarySong,
     UploadInitiationRequest,
     UploadInitiationResponse,
+    VocalTracksResponse,
 )
 from backend.api.app.hosting import ApiHostingConfig
 from backend.api.app.services.analysis_jobs import (
@@ -50,6 +51,9 @@ from backend.api.app.services.analysis_application import (
     LocalAnalysisApplication,
     ResultArtifactCorruptError,
     ResultArtifactMissingError,
+    VocalTrackLinks,
+    VocalTracksMissingError,
+    has_vocal_tracks,
     ResultArtifactUnavailableError,
     ResultNotReadyError,
     SourceArtifactStorageError,
@@ -536,6 +540,7 @@ def list_library(
                 artist=job.artist,
                 genres=list(job.genres),
                 cover_url=application.cover_url(job),
+                has_vocal_tracks=has_vocal_tracks(job),
             )
             for job in application.library()
         ]
@@ -583,6 +588,19 @@ def get_library_audio(
     return LibraryAudioResponse(url=url, expires_in_seconds=expires_in, file_type=file_type)
 
 
+@library_router.get(
+    "/{job_id}/vocal-tracks",
+    response_model=VocalTracksResponse,
+    responses=_LIBRARY_ERRORS,
+)
+def get_library_vocal_tracks(
+    job_id: str,
+    application: CloudAnalysisApplication = Depends(get_hosted_analysis_application),
+) -> VocalTracksResponse | Response:
+    """Short-lived links to the song's vocal tracks, for the vocal volume control."""
+    return _vocal_tracks_response(lambda: application.library_vocal_tracks(job_id))
+
+
 @mine_router.get("", response_model=LibraryResponse, responses={503: {"model": AnalysisJobErrorResponse}})
 def list_my_songs(
     principal: AuthenticatedPrincipal | None = Depends(get_principal),
@@ -599,6 +617,7 @@ def list_my_songs(
                 artist=job.artist,
                 genres=list(job.genres),
                 cover_url=application.cover_url(job),
+                has_vocal_tracks=has_vocal_tracks(job),
             )
             for job in application.my_songs(_owner(principal))
         ]
@@ -623,3 +642,42 @@ def get_my_audio(
     except UploadNotConfiguredError:
         return error_response(500, "audio_unavailable", "Song audio is unavailable.")
     return LibraryAudioResponse(url=url, expires_in_seconds=expires_in, file_type=file_type)
+
+
+@mine_router.get(
+    "/{job_id}/vocal-tracks",
+    response_model=VocalTracksResponse,
+    responses=_LIBRARY_ERRORS,
+)
+def get_my_vocal_tracks(
+    job_id: str,
+    principal: AuthenticatedPrincipal | None = Depends(get_principal),
+    application: CloudAnalysisApplication = Depends(get_hosted_analysis_application),
+) -> VocalTracksResponse | Response:
+    """Short-lived links to the vocal tracks of the caller's own analysis."""
+    return _vocal_tracks_response(
+        lambda: application.my_vocal_tracks(job_id, _owner(principal))
+    )
+
+
+def _vocal_tracks_response(links) -> VocalTracksResponse | Response:
+    try:
+        found: VocalTrackLinks = links()
+    except JobNotFoundError:
+        return error_response(404, "song_not_found", "Song was not found.")
+    except VocalTracksMissingError:
+        return error_response(
+            404, "vocal_tracks_not_found", "This song has no vocal tracks yet."
+        )
+    except UploadNotConfiguredError:
+        return error_response(500, "audio_unavailable", "Song audio is unavailable.")
+
+    def link(value: tuple[str, int, str | None]) -> LibraryAudioResponse:
+        url, expires_in, file_type = value
+        return LibraryAudioResponse(
+            url=url, expires_in_seconds=expires_in, file_type=file_type
+        )
+
+    return VocalTracksResponse(
+        vocals=link(found.vocals), instrumental=link(found.instrumental)
+    )

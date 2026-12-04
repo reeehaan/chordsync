@@ -78,6 +78,8 @@ def test_cloud_job_serialization_round_trip_contains_only_metadata():
         "genre_source",
         "superseded_by",
         "cover_object_key",
+        "vocals_object_key",
+        "instrumental_object_key",
     }
     assert "timeline" not in payload
     assert "audio" not in payload

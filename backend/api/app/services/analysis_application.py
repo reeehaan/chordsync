@@ -666,6 +666,19 @@ class CloudAnalysisApplication:
 
     def my_audio(self, job_id: str, owner_id: str | None) -> tuple[str, int, str | None]:
         """A short-lived download link for the caller's own analysis."""
+        return self._playback_link(self._my_finished(job_id, owner_id))
+
+    def my_vocal_tracks(
+        self, job_id: str, owner_id: str | None
+    ) -> "VocalTrackLinks":
+        """Short-lived links to the vocal tracks of the caller's own analysis."""
+        return self._vocal_track_links(self._my_finished(job_id, owner_id))
+
+    def library_vocal_tracks(self, job_id: str) -> "VocalTrackLinks":
+        """Short-lived links to a library song's vocal tracks."""
+        return self._vocal_track_links(self._finished(job_id))
+
+    def _my_finished(self, job_id: str, owner_id: str | None) -> CloudJobRecord:
         job = self._repository.get(job_id)
         if (
             job is None
@@ -674,7 +687,7 @@ class CloudAnalysisApplication:
             or not self._visible_to(job, owner_id)
         ):
             raise JobNotFoundError(job_id)
-        return self._playback_link(job)
+        return job
 
     def library_result(self, job_id: str) -> SharedTimeline:
         return self._read_timeline(self._finished(job_id))
@@ -709,6 +722,21 @@ class CloudAnalysisApplication:
         )
         return url, LIBRARY_AUDIO_URL_TTL_SECONDS, PurePosixPath(key.value).suffix.lstrip(".") or None
 
+    def _vocal_track_links(self, job: CloudJobRecord) -> "VocalTrackLinks":
+        if not has_vocal_tracks(job):
+            raise VocalTracksMissingError(job.job_id)
+        if self._uploads is None:
+            raise UploadNotConfiguredError
+        links = []
+        for value in (job.vocals_object_key, job.instrumental_object_key):
+            key = ArtifactKey(ArtifactRole.PLAYBACK_AUDIO, value)
+            url = self._uploads.presign_get(
+                key, expires_in=LIBRARY_AUDIO_URL_TTL_SECONDS
+            )
+            suffix = PurePosixPath(value).suffix.lstrip(".") or None
+            links.append((url, LIBRARY_AUDIO_URL_TTL_SECONDS, suffix))
+        return VocalTrackLinks(vocals=links[0], instrumental=links[1])
+
     def _finished(self, job_id: str) -> CloudJobRecord:
         job = self._repository.get(job_id)
         if (
@@ -719,6 +747,29 @@ class CloudAnalysisApplication:
         ):
             raise JobNotFoundError(job_id)  # a private analysis looks like a missing song
         return job
+
+
+@dataclass(frozen=True)
+class VocalTrackLinks:
+    """(url, expires_in_seconds, file_type) for each of a song's vocal tracks."""
+
+    vocals: tuple[str, int, str | None]
+    instrumental: tuple[str, int, str | None]
+
+
+class VocalTracksMissingError(LookupError):
+    """The song has no vocal tracks (analysed before they were kept)."""
+
+
+def has_vocal_tracks(job: CloudJobRecord) -> bool:
+    """Both tracks are recorded, and both belong to this job's own folder."""
+    prefix = f"jobs/{job.job_id}/"
+    return bool(
+        job.vocals_object_key
+        and job.instrumental_object_key
+        and job.vocals_object_key.startswith(prefix)
+        and job.instrumental_object_key.startswith(prefix)
+    )
 
 
 def is_catalogue_job(job: CloudJobRecord) -> bool:

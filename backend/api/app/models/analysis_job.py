@@ -58,6 +58,8 @@ class LibrarySong(BaseModel):
     genres: list[str] = []
     # A short-lived link to the cover image; None when the song has no cover.
     cover_url: str | None = None
+    # Whether the song's vocals can be turned up and down in the app.
+    has_vocal_tracks: bool = False
 
 
 class LibraryResponse(BaseModel):
@@ -70,6 +72,13 @@ class LibraryAudioResponse(BaseModel):
     url: str
     expires_in_seconds: int
     file_type: str | None = None
+
+
+class VocalTracksResponse(BaseModel):
+    """Short-lived links to the song's singing and to the song without it."""
+
+    vocals: LibraryAudioResponse
+    instrumental: LibraryAudioResponse
 
 
 class UploadInitiationRequest(BaseModel):
