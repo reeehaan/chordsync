@@ -326,6 +326,57 @@ void main() {
       expect(downloader.urls, hasLength(1), reason: 'nothing more fetched');
     });
 
+    test(
+      'after analysis the song gets its tracks and keeps its file',
+      () async {
+        final song = await saved();
+        final progress = <double>[];
+
+        final updated = await service.addVocalTracksAfterAnalysis(
+          song,
+          onProgress: progress.add,
+        );
+
+        expect(updated.hasVocalTracks, isTrue);
+        expect(updated.audioFile.path, song.audioFile.path);
+        expect(api.calls.last, 'vocal-tracks-mine', reason: 'own song first');
+        expect(progress, [0.25, 0.75]);
+        expect((await library.load()).single.hasVocalTracks, isTrue);
+      },
+    );
+
+    test(
+      'after analysis, a song with no tracks comes back unchanged',
+      () async {
+        final song = await saved();
+        api.vocalTracksError = const AnalysisApiException(
+          statusCode: 404,
+          code: 'vocal_tracks_not_found',
+          message: 'none',
+        );
+        final updated = await service.addVocalTracksAfterAnalysis(song);
+        expect(updated, same(song));
+      },
+    );
+
+    test('after analysis, being offline never throws', () async {
+      final song = await saved();
+      api.vocalTracksError = const SocketException('offline');
+      expect(await service.addVocalTracksAfterAnalysis(song), same(song));
+      api.vocalTracksError = null;
+      downloader
+        ..error = const SocketException('dropped')
+        ..failOn = 'instrumental';
+      expect(await service.addVocalTracksAfterAnalysis(song), same(song));
+      expect(
+        Directory(
+          '${documents.path}/imported_audio',
+        ).listSync().map((f) => f.path.split('/').last),
+        ['cloud-$_id.mp3'],
+        reason: 'no half-downloaded tracks left behind',
+      );
+    });
+
     test('asking the cloud finds a song the list missed', () async {
       final controller = CloudLibraryController(service: service);
       expect(controller.hasVocalTracks(_id), isFalse);

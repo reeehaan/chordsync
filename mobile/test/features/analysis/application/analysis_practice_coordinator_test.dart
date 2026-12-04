@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:chordsync/features/analysis/application/analysis_job_poller.dart';
@@ -135,6 +136,92 @@ void main() {
       );
     },
   );
+
+  group('vocal tracks at the end of analysis', () {
+    Future<AnalysisPracticeCoordinator> coordinator(
+      File audio,
+      VocalTracksAfterAnalysis? vocalTracks,
+    ) async => AnalysisPracticeCoordinator(
+      client: _FakeClient(
+        createResult: _job('job-one', AnalysisJobStatus.queued),
+      ),
+      polling: _FakePolling(
+        AnalysisCompletedResult(
+          job: _job('job-one', AnalysisJobStatus.completed),
+          timeline: _timeline(chord: 'C'),
+        ),
+      ),
+      vocalTracks: vocalTracks,
+    );
+
+    test('the finished song comes with its vocal tracks', () async {
+      final audio = await _audioFile('song.mp3');
+      final vocals = File('${audio.parent.path}/v.mp3');
+      final band = File('${audio.parent.path}/i.mp3');
+      final seen = <String>[];
+
+      final session = await (await coordinator(audio, (session) async {
+        seen.add(session.job.jobId);
+        return session.withVocalTracks(vocals: vocals, instrumental: band);
+      })).prepare(title: 'Song', audioFile: audio);
+
+      expect(seen, ['job-one']);
+      expect(session.hasVocalTracks, isTrue);
+      expect(session.audioFile.path, audio.path, reason: 'keeps the original');
+      expect(session.cleanChords, isTrue);
+    });
+
+    test('without the tracks the song is still finished', () async {
+      final audio = await _audioFile('song2.mp3');
+      final session = await (await coordinator(
+        audio,
+        (session) async => session,
+      )).prepare(title: 'Song', audioFile: audio);
+      expect(session.hasVocalTracks, isFalse);
+    });
+
+    test('a failure while fetching them never fails the song', () async {
+      final audio = await _audioFile('song3.mp3');
+      final session = await (await coordinator(
+        audio,
+        (session) async => throw const SocketException('offline'),
+      )).prepare(title: 'Song', audioFile: audio);
+      expect(session.title, 'Song');
+      expect(session.hasVocalTracks, isFalse);
+    });
+
+    test('a download that hangs is given up on', () async {
+      final audio = await _audioFile('song4.mp3');
+      final never = Completer<AnalyzedPracticeSession>();
+      final session = await AnalysisPracticeCoordinator(
+        client: _FakeClient(
+          createResult: _job('job-one', AnalysisJobStatus.queued),
+        ),
+        polling: _FakePolling(
+          AnalysisCompletedResult(
+            job: _job('job-one', AnalysisJobStatus.completed),
+            timeline: _timeline(chord: 'C'),
+          ),
+        ),
+        vocalTracks: (_) => never.future,
+        vocalTracksTimeout: const Duration(milliseconds: 50),
+      ).prepare(title: 'Song', audioFile: audio);
+      expect(session.title, 'Song');
+      expect(session.hasVocalTracks, isFalse);
+    });
+
+    test(
+      'nothing extra happens without the hook (local development)',
+      () async {
+        final audio = await _audioFile('song5.mp3');
+        final session = await (await coordinator(
+          audio,
+          null,
+        )).prepare(title: 'Song', audioFile: audio);
+        expect(session.hasVocalTracks, isFalse);
+      },
+    );
+  });
 
   group('cancelling a hosted analysis', () {
     Future<(_FakeClient, AnalysisPracticeCoordinator)> build(

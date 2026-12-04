@@ -189,6 +189,11 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           // The hosted API is rate limited and a job takes minutes.
           pollingInterval: Duration(seconds: config.isHosted ? 3 : 1),
         ),
+        // A finished song comes with its vocal tracks, when the cloud has
+        // them, so the mic works the moment the song opens.
+        vocalTracks: (session) async =>
+            await _cloudLibrary?.service.addVocalTracksAfterAnalysis(session) ??
+            session,
       ),
       sessionLibrary: _sessionLibrary,
     );

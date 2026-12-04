@@ -214,6 +214,27 @@ class CloudLibraryService {
     return (vocals, instrumental);
   }
 
+  /// After a song is analysed here: brings its vocal tracks down too, so the
+  /// finished song already has them. Never fails: with no tracks (the worker
+  /// may not have made them) or no network, the song comes back as it was and
+  /// the mic fetches them when first tapped.
+  Future<AnalyzedPracticeSession> addVocalTracksAfterAnalysis(
+    AnalyzedPracticeSession session, {
+    void Function(double progress)? onProgress,
+  }) async {
+    try {
+      final mine = await findVocalTracks(session.job.jobId);
+      if (mine == null) return session;
+      return await downloadVocalTracks(
+        session,
+        mine: mine,
+        onProgress: onProgress,
+      );
+    } on Object {
+      return session;
+    }
+  }
+
   /// Whether the cloud has vocal tracks for [jobId], and if so whether the song
   /// is the person's own (reached through their own routes) or a library song.
   /// Null when it has none. Throws when the cloud can't be reached.

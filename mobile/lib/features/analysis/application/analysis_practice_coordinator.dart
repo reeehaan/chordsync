@@ -20,16 +20,37 @@ abstract interface class AnalysisPracticePreparation {
   });
 }
 
+/// Brings a freshly analysed song's vocal tracks onto the phone, returning the
+/// song with them (or unchanged when there are none). Must not throw.
+typedef VocalTracksAfterAnalysis =
+    Future<AnalyzedPracticeSession> Function(AnalyzedPracticeSession session);
+
 class AnalysisPracticeCoordinator implements AnalysisPracticePreparation {
   factory AnalysisPracticeCoordinator({
     required AnalysisApiClient client,
     required AnalysisJobPolling polling,
-  }) => AnalysisPracticeCoordinator._(client, polling);
+    VocalTracksAfterAnalysis? vocalTracks,
+    Duration vocalTracksTimeout = const Duration(seconds: 90),
+  }) => AnalysisPracticeCoordinator._(
+    client,
+    polling,
+    vocalTracks,
+    vocalTracksTimeout,
+  );
 
-  const AnalysisPracticeCoordinator._(this._client, this._polling);
+  const AnalysisPracticeCoordinator._(
+    this._client,
+    this._polling,
+    this._vocalTracks,
+    this._vocalTracksTimeout,
+  );
 
   final AnalysisApiClient _client;
   final AnalysisJobPolling _polling;
+  final VocalTracksAfterAnalysis? _vocalTracks;
+
+  /// The longest a finished song waits for its vocal tracks to come down.
+  final Duration _vocalTracksTimeout;
 
   @override
   Future<AnalyzedPracticeSession> prepare({
@@ -67,13 +88,22 @@ class AnalysisPracticeCoordinator implements AnalysisPracticePreparation {
         'The analyzed timeline cannot be used for practice.',
       );
     }
-    return AnalyzedPracticeSession(
+    final session = AnalyzedPracticeSession(
       title: title,
       job: completed.job,
       audioFile: audioFile,
       timeline: completed.timeline,
       cleanChords: true,
     );
+    final vocalTracks = _vocalTracks;
+    if (vocalTracks == null) return session;
+    // The finished song comes with its vocal tracks, so the mic works at once.
+    // A slow or failed download never holds the song back for long.
+    try {
+      return await vocalTracks(session).timeout(_vocalTracksTimeout);
+    } on Object {
+      return session;
+    }
   }
 
   /// Tells the server to stop, without letting a slow or failing request
