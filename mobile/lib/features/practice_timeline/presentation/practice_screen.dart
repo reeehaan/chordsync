@@ -87,6 +87,10 @@ class _PracticeScreenState extends State<PracticeScreen> {
   /// The cloud turned out to have no vocal tracks for this song.
   bool _vocalTracksMissing = false;
 
+  /// The cloud was asked and does have vocal tracks for this song, though the
+  /// song lists didn't say (it was just analysed here).
+  bool _vocalTracksFound = false;
+
   @override
   void initState() {
     super.initState();
@@ -153,6 +157,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
     _controller = prepared.playbackController;
     _synchronizer = prepared.synchronizer;
     _timeline = analyzedSession.practiceTimeline;
+    unawaited(_lookForVocalTracks());
     final audioDuration = prepared.audioPlayer.duration;
     setState(() {
       _maximumPosition = audioDuration == null
@@ -213,7 +218,21 @@ class _PracticeScreenState extends State<PracticeScreen> {
     return session != null &&
         !_vocalTracksMissing &&
         player.canAddVocalTracks &&
-        (widget.vocalTracks?.hasVocalTracks(session.job.jobId) ?? false);
+        (_vocalTracksFound ||
+            (widget.vocalTracks?.hasVocalTracks(session.job.jobId) ?? false));
+  }
+
+  /// A song the lists don't know about may still have vocal tracks in the
+  /// cloud, so ask once when practice opens.
+  Future<void> _lookForVocalTracks() async {
+    final source = widget.vocalTracks;
+    final session = _session;
+    final player = _audioPlayer;
+    if (source == null || session == null || player == null) return;
+    if (player.supportsVocalLevel || !player.canAddVocalTracks) return;
+    if (source.hasVocalTracks(session.job.jobId)) return;
+    final found = await source.checkVocalTracks(session.job.jobId);
+    if (found && mounted) setState(() => _vocalTracksFound = true);
   }
 
   Future<void> _getVocalTracks() async {

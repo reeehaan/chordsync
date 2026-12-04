@@ -5,6 +5,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:vocal_mix/vocal_mix.dart';
 
+import '../data/analysis_client_errors.dart';
 import '../data/analysis_job.dart';
 import '../data/analyzed_session_library.dart';
 import '../../practice_timeline/data/shared_timeline.dart';
@@ -211,6 +212,24 @@ class CloudLibraryService {
       rethrow;
     }
     return (vocals, instrumental);
+  }
+
+  /// Whether the cloud has vocal tracks for [jobId], and if so whether the song
+  /// is the person's own (reached through their own routes) or a library song.
+  /// Null when it has none. Throws when the cloud can't be reached.
+  Future<bool?> findVocalTracks(String jobId) async {
+    if (!_safeId.hasMatch(jobId)) return null;
+    for (final mine in const [true, false]) {
+      try {
+        await api.getVocalTrackLinks(jobId, mine: mine);
+        return mine;
+      } on AnalysisApiException catch (error) {
+        // Not this route's song: try the other one. Anything else (no tracks,
+        // no sign-in) means there is nothing to offer.
+        if (error.code != 'song_not_found') return null;
+      }
+    }
+    return null;
   }
 
   /// Brings [session]'s two vocal tracks onto this phone, saves the song with

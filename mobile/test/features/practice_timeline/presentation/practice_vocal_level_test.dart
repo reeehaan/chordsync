@@ -18,6 +18,11 @@ class FakeVocalTrackSource implements VocalTrackSource {
   FakeVocalTrackSource({this.inCloud = true});
 
   bool inCloud;
+
+  /// The lists don't know about this song, but asking the cloud finds tracks.
+  bool foundByAsking = false;
+  final checks = <String>[];
+  bool _asked = false;
   Object? error;
   Completer<void>? hold;
   final downloads = <String>[];
@@ -25,7 +30,14 @@ class FakeVocalTrackSource implements VocalTrackSource {
   late File instrumental;
 
   @override
-  bool hasVocalTracks(String jobId) => inCloud;
+  bool hasVocalTracks(String jobId) => inCloud || (_asked && foundByAsking);
+
+  @override
+  Future<bool> checkVocalTracks(String jobId) async {
+    checks.add(jobId);
+    _asked = true;
+    return foundByAsking;
+  }
 
   @override
   Future<AnalyzedPracticeSession> downloadVocalTracks(
@@ -232,5 +244,46 @@ void main() {
     await tester.pumpAndSettle();
     expect(source.downloads, hasLength(2));
     expect(tester.getSize(control).height, 168);
+  });
+
+  testWidgets('a song the lists missed still gets the mic once asked', (
+    tester,
+  ) async {
+    final source = cloud()
+      ..inCloud = false
+      ..foundByAsking = true;
+    await open(
+      tester,
+      FakePracticeAudioPlayer(acceptsVocalTracks: true),
+      vocalTracks: source,
+    );
+    await tester.pumpAndSettle();
+    expect(source.checks, ['vocals-song']);
+    expect(control, findsOneWidget);
+  });
+
+  testWidgets('no mic when asking finds no tracks', (tester) async {
+    final source = cloud()..inCloud = false;
+    await open(
+      tester,
+      FakePracticeAudioPlayer(acceptsVocalTracks: true),
+      vocalTracks: source,
+    );
+    await tester.pumpAndSettle();
+    expect(source.checks, ['vocals-song']);
+    expect(control, findsNothing);
+  });
+
+  testWidgets('a song already known to have tracks is not asked about', (
+    tester,
+  ) async {
+    final source = cloud();
+    await open(
+      tester,
+      FakePracticeAudioPlayer(acceptsVocalTracks: true),
+      vocalTracks: source,
+    );
+    await tester.pumpAndSettle();
+    expect(source.checks, isEmpty);
   });
 }

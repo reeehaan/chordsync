@@ -60,12 +60,22 @@ class _FakeApi implements CloudLibraryApi {
 
   Object? vocalTracksError;
 
+  /// The own-songs route doesn't know this song (it's a library song).
+  bool mineSongNotFound = false;
+
   @override
   Future<VocalTrackLinks> getVocalTrackLinks(
     String jobId, {
     bool mine = false,
   }) async {
     calls.add(mine ? 'vocal-tracks-mine' : 'vocal-tracks');
+    if (mine && mineSongNotFound) {
+      throw const AnalysisApiException(
+        statusCode: 404,
+        code: 'song_not_found',
+        message: 'not yours',
+      );
+    }
     if (vocalTracksError != null) throw vocalTracksError!;
     return const VocalTrackLinks(
       vocals: CloudAudioLink(
@@ -314,6 +324,46 @@ void main() {
         ),
       );
       expect(downloader.urls, hasLength(1), reason: 'nothing more fetched');
+    });
+
+    test('asking the cloud finds a song the list missed', () async {
+      final controller = CloudLibraryController(service: service);
+      expect(controller.hasVocalTracks(_id), isFalse);
+
+      expect(await controller.checkVocalTracks(_id), isTrue);
+      expect(controller.hasVocalTracks(_id), isTrue);
+      expect(api.calls, ['vocal-tracks-mine'], reason: 'own songs first');
+      controller.dispose();
+    });
+
+    test('a library song is found through the library route', () async {
+      api.mineSongNotFound = true;
+      final controller = CloudLibraryController(service: service);
+      expect(await controller.checkVocalTracks(_id), isTrue);
+      expect(api.calls, ['vocal-tracks-mine', 'vocal-tracks']);
+      controller.dispose();
+    });
+
+    test('a song without tracks is asked about only once', () async {
+      api.vocalTracksError = const AnalysisApiException(
+        statusCode: 404,
+        code: 'vocal_tracks_not_found',
+        message: 'none',
+      );
+      final controller = CloudLibraryController(service: service);
+      expect(await controller.checkVocalTracks(_id), isFalse);
+      expect(await controller.checkVocalTracks(_id), isFalse);
+      expect(api.calls, ['vocal-tracks-mine']);
+      controller.dispose();
+    });
+
+    test('being offline is not remembered as "no tracks"', () async {
+      api.vocalTracksError = const SocketException('offline');
+      final controller = CloudLibraryController(service: service);
+      expect(await controller.checkVocalTracks(_id), isFalse);
+      api.vocalTracksError = null;
+      expect(await controller.checkVocalTracks(_id), isTrue);
+      controller.dispose();
     });
 
     test('the cloud list tells the app which songs have tracks', () async {

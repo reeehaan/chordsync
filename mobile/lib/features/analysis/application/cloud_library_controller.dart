@@ -69,6 +69,27 @@ class CloudLibraryController extends ChangeNotifier
   @override
   bool hasVocalTracks(String jobId) => _vocalTrackSongs.containsKey(jobId);
 
+  /// Songs the cloud was asked about and has no tracks for, so practice
+  /// doesn't ask again until the app restarts.
+  final _noVocalTracks = <String>{};
+
+  @override
+  Future<bool> checkVocalTracks(String jobId) async {
+    if (hasVocalTracks(jobId)) return true;
+    if (_noVocalTracks.contains(jobId)) return false;
+    try {
+      final mine = await service.findVocalTracks(jobId);
+      if (mine == null) {
+        _noVocalTracks.add(jobId);
+        return false;
+      }
+      _vocalTrackSongs[jobId] = mine;
+      return true;
+    } on Object {
+      return false; // Offline: try again next time.
+    }
+  }
+
   @override
   Future<AnalyzedPracticeSession> downloadVocalTracks(
     AnalyzedPracticeSession session, {
