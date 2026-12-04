@@ -17,7 +17,7 @@ import 'audio_file_selector.dart';
 import 'audio_import_controller.dart';
 import 'library_home_v2.dart';
 import 'song_source_grid.dart';
-import 'tuner_home_v2.dart';
+import '../../tuner/presentation/tuner_tab.dart';
 
 class AudioImportScreen extends StatefulWidget {
   const AudioImportScreen({
@@ -267,7 +267,10 @@ class _AudioImportScreenState extends State<AudioImportScreen> {
                   profile: widget.profile,
                 ),
                 _uploadPage(),
-                const TunerHomeV2(),
+                TunerTab(
+                  active: _selectedTab == 2 && !showJourney,
+                  onPractise: () => _selectTab(0),
+                ),
               ],
             ),
           ),

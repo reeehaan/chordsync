@@ -3,38 +3,11 @@ import 'package:flutter/material.dart';
 import '../../../design_system/chordsync_design_system.dart';
 import '../../../design_system/haptics.dart';
 import '../../../design_system/motion.dart';
+import '../../../design_system/pressable_scale.dart';
+import '../../tuner/domain/tuning.dart';
 
-/// The six open strings of a guitar in standard tuning, low to high.
-enum GuitarString {
-  lowE('E', '2'),
-  a('A', '2'),
-  d('D', '3'),
-  g('G', '3'),
-  b('B', '3'),
-  highE('E', '4');
-
-  const GuitarString(this.note, this.octave);
-
-  final String note;
-  final String octave;
-}
-
-/// What the microphone heard: the string being played and how far off it is,
-/// in cents (100 cents is one semitone; negative is flat).
-class TunerReading {
-  const TunerReading({required this.string, required this.cents});
-
-  final GuitarString string;
-  final double cents;
-
-  /// Close enough to call in tune.
-  static const inTuneCents = 5.0;
-
-  bool get inTune => cents.abs() <= inTuneCents;
-}
-
-/// Acoustic or electric: only changes how the tuner listens.
-enum TunerInstrument { acoustic, electric }
+export '../../tuner/domain/tuning.dart'
+    show GuitarString, TunerInstrument, TunerReading;
 
 /// The sage green of an in-tune string. Kept to the tuner so the app's blue
 /// "success" colour stays as it is elsewhere.
@@ -54,10 +27,22 @@ class TunerHomeV2 extends StatefulWidget {
     this.listening = false,
     this.onTapToTune,
     this.onStringSelected,
+    this.onInstrumentChanged,
     this.tunedStrings = const {},
+    this.micDenied = false,
+    this.selectedString,
+    this.onStop,
   });
 
   final TunerReading? reading;
+
+  /// Turns the microphone off. While listening, a "Stop tuning" button shows
+  /// when this is given.
+  final VoidCallback? onStop;
+
+  /// The string picked by the caller. When it changes (to null, say, after a
+  /// fresh start), the tuner follows it.
+  final GuitarString? selectedString;
 
   /// True while the microphone is on.
   final bool listening;
@@ -68,16 +53,31 @@ class TunerHomeV2 extends StatefulWidget {
   /// Called when the person picks a string to tune.
   final ValueChanged<GuitarString>? onStringSelected;
 
+  /// Called when the person switches between acoustic and electric.
+  final ValueChanged<TunerInstrument>? onInstrumentChanged;
+
   /// Strings already brought in tune this session; each gets a small dot.
   final Set<GuitarString> tunedStrings;
+
+  /// True when the person turned down microphone access: the tuner explains
+  /// how to turn it back on instead of waiting for a note.
+  final bool micDenied;
 
   @override
   State<TunerHomeV2> createState() => _TunerHomeV2State();
 }
 
 class _TunerHomeV2State extends State<TunerHomeV2> {
-  GuitarString? _picked;
+  late GuitarString? _picked = widget.selectedString;
   TunerInstrument _instrument = TunerInstrument.acoustic;
+
+  @override
+  void didUpdateWidget(TunerHomeV2 oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.selectedString != oldWidget.selectedString) {
+      _picked = widget.selectedString;
+    }
+  }
 
   /// The string the tuner is on: the one heard, else the one picked.
   GuitarString? get _string => widget.reading?.string ?? _picked;
@@ -103,6 +103,7 @@ class _TunerHomeV2State extends State<TunerHomeV2> {
               onInstrument: (value) {
                 Haptics.selection();
                 setState(() => _instrument = value);
+                widget.onInstrumentChanged?.call(value);
               },
             ),
           ),
@@ -117,8 +118,10 @@ class _TunerHomeV2State extends State<TunerHomeV2> {
                     reading: widget.reading,
                     string: _string,
                     listening: widget.listening,
+                    micDenied: widget.micDenied,
                     tuned: widget.tunedStrings,
                     onTapToTune: widget.onTapToTune,
+                    onStop: widget.onStop,
                     onPick: _pick,
                   ),
                 ),
@@ -256,16 +259,20 @@ class _Stage extends StatelessWidget {
     required this.reading,
     required this.string,
     required this.listening,
+    required this.micDenied,
     required this.tuned,
     required this.onTapToTune,
+    required this.onStop,
     required this.onPick,
   });
 
   final TunerReading? reading;
   final GuitarString? string;
   final bool listening;
+  final bool micDenied;
   final Set<GuitarString> tuned;
   final VoidCallback? onTapToTune;
+  final VoidCallback? onStop;
   final ValueChanged<GuitarString> onPick;
 
   static const width = 402.0;
@@ -409,7 +416,19 @@ class _Stage extends StatelessWidget {
             child: _PitchBubble(cents: heard.cents, inTune: inTune),
           ),
         // What to do next.
-        if (picked == null)
+        if (micDenied)
+          Positioned(
+            left: 0,
+            right: 0,
+            top: picked == null ? _scaleY - 22 : 22,
+            child: Center(
+              child: _StatusChip.plain(
+                icon: Icons.mic_off_rounded,
+                text: 'Allow mic in Settings',
+              ),
+            ),
+          )
+        else if (picked == null)
           Positioned(
             left: 0,
             right: 0,
@@ -446,7 +465,89 @@ class _Stage extends StatelessWidget {
                     ),
             ),
           ),
+        // A way out while the mic is on, over the faded neck.
+        if (onStop != null)
+          Positioned(
+            left: 0,
+            right: 0,
+            top: height - 64,
+            child: Center(
+              child: AnimatedSwitcher(
+                duration: motion,
+                switchInCurve: ChordSyncMotion.enter,
+                switchOutCurve: ChordSyncMotion.exit,
+                transitionBuilder: (child, animation) => FadeTransition(
+                  opacity: animation,
+                  child: SlideTransition(
+                    position: animation.drive(
+                      Tween(begin: const Offset(0, 0.4), end: Offset.zero),
+                    ),
+                    child: child,
+                  ),
+                ),
+                child: listening
+                    ? _StopTuning(onTap: onStop!)
+                    : const SizedBox(key: ValueKey('notListening')),
+              ),
+            ),
+          ),
       ],
+    );
+  }
+}
+
+class _StopTuning extends StatelessWidget {
+  const _StopTuning({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Stop tuning',
+      child: ExcludeSemantics(
+        child: PressableScale(
+          child: GestureDetector(
+            onTap: () {
+              Haptics.light();
+              onTap();
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
+              decoration: BoxDecoration(
+                color: ChordSyncColors.surface,
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: ChordSyncColors.cardEdge),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.08),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.stop_rounded,
+                    size: 20,
+                    color: ChordSyncColors.error,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Stop tuning',
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: ChordSyncColors.textPrimary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
