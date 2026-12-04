@@ -42,6 +42,7 @@ dependencies:
   flutter_svg: ^2.3.0
   wakelock_plus: ^1.8.2
   flutter_secure_storage: ^11.2.0
+  record: ^7.2.0
 
 dev_dependencies:
   flutter_test:
