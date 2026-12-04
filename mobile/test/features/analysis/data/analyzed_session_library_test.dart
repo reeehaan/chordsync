@@ -43,6 +43,77 @@ void main() {
     );
   });
 
+  group('vocal tracks', () {
+    late File vocals;
+    late File instrumental;
+
+    setUp(() {
+      final folder = Directory('${documents.path}/imported_audio')
+        ..createSync();
+      vocals = File('${folder.path}/cloud-job-one-vocals.mp3')
+        ..writeAsBytesSync([1]);
+      instrumental = File('${folder.path}/cloud-job-one-instrumental.mp3')
+        ..writeAsBytesSync([2]);
+    });
+
+    test('keeps the tracks and the vocal level', () async {
+      final session = _session(audio, jobId: 'job-one', title: 'Song')
+          .withVocalTracks(vocals: vocals, instrumental: instrumental)
+          .withVocalLevel(0.35);
+      await library.save(session);
+
+      final restored = (await library.load()).single;
+      expect(restored.hasVocalTracks, isTrue);
+      expect(restored.vocalsFile!.path, vocals.path);
+      expect(restored.instrumentalFile!.path, instrumental.path);
+      expect(restored.vocalLevel, 0.35);
+
+      final index = await File(
+        '${documents.path}/analyzed_sessions/sessions.json',
+      ).readAsString();
+      expect(index, contains('"vocals_path":"imported_audio/'));
+    });
+
+    test('a missing track keeps the song but drops both tracks', () async {
+      await library.save(
+        _session(
+          audio,
+          jobId: 'job-one',
+          title: 'Song',
+        ).withVocalTracks(vocals: vocals, instrumental: instrumental),
+      );
+      vocals.deleteSync();
+
+      final restored = await library.load();
+      expect(restored, hasLength(1));
+      expect(restored.single.hasVocalTracks, isFalse);
+      expect(restored.single.vocalsFile, isNull);
+      expect(restored.single.instrumentalFile, isNull);
+    });
+
+    test('songs saved before vocal tracks load at full vocals', () async {
+      await library.save(_session(audio, jobId: 'job-one', title: 'Song'));
+      final index = File('${documents.path}/analyzed_sessions/sessions.json');
+      await index.writeAsString(
+        (await index.readAsString()).replaceAll('"vocal_level":1.0,', ''),
+      );
+      expect(await index.readAsString(), isNot(contains('vocal_level')));
+
+      final restored = (await library.load()).single;
+      expect(restored.vocalLevel, 1);
+      expect(restored.hasVocalTracks, isFalse);
+    });
+
+    test('other changes keep the tracks', () async {
+      final session = _session(audio, jobId: 'job-one', title: 'Song')
+          .withVocalTracks(vocals: vocals, instrumental: instrumental)
+          .withVocalLevel(0.5)
+          .withCleanChords(false);
+      expect(session.hasVocalTracks, isTrue);
+      expect(session.vocalLevel, 0.5);
+    });
+  });
+
   test(
     'keeps a song\'s chord clean-up choice, on unless switched off',
     () async {

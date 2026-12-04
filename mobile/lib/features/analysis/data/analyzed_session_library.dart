@@ -114,6 +114,12 @@ class LocalAnalyzedSessionLibrary implements AnalyzedSessionLibrary {
     Map<String, dynamic> json,
     Directory documents,
   ) async {
+    final vocals = await _optionalTrack(json['vocals_path'], documents);
+    final instrumental = await _optionalTrack(
+      json['instrumental_path'],
+      documents,
+    );
+    final hasBoth = vocals != null && instrumental != null;
     return AnalyzedPracticeSession(
       title: json['title'] as String,
       audioFile: File(
@@ -124,7 +130,21 @@ class LocalAnalyzedSessionLibrary implements AnalyzedSessionLibrary {
         json['timeline'] as Map<String, dynamic>,
       ),
       cleanChords: json['clean_chords'] as bool? ?? true,
+      // Tracks only count as a pair; one missing file means none.
+      vocalsFile: hasBoth ? vocals : null,
+      instrumentalFile: hasBoth ? instrumental : null,
+      vocalLevel: ((json['vocal_level'] as num?)?.toDouble() ?? 1)
+          .clamp(0, 1)
+          .toDouble(),
     );
+  }
+
+  /// A saved vocal track, or null when none was saved or its file is gone.
+  /// Unlike the song's own audio, a missing track never drops the song.
+  Future<File?> _optionalTrack(Object? stored, Directory documents) async {
+    if (stored is! String) return null;
+    final file = File(await resolveAudioPath(stored, documents.path));
+    return await file.exists() ? file : null;
   }
 
   Map<String, dynamic> _sessionToJson(
@@ -147,6 +167,17 @@ class LocalAnalyzedSessionLibrary implements AnalyzedSessionLibrary {
       'result_available': session.job.resultAvailable,
     },
     'clean_chords': session.cleanChords,
+    if (session.hasVocalTracks) ...{
+      'vocals_path': _relativeToDocuments(
+        session.vocalsFile!.path,
+        documents.path,
+      ),
+      'instrumental_path': _relativeToDocuments(
+        session.instrumentalFile!.path,
+        documents.path,
+      ),
+    },
+    'vocal_level': session.vocalLevel,
     'timeline': _timelineToJson(session.timeline),
   };
 

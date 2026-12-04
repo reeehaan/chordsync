@@ -1,10 +1,30 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:chordsync/features/practice_timeline/application/practice_audio_player.dart';
 import 'package:chordsync/features/practice_timeline/application/practice_playback_status.dart';
 import 'package:chordsync/features/practice_timeline/application/practice_playback_speeds.dart';
 
 class FakePracticeAudioPlayer implements PracticeAudioPlayer {
+  FakePracticeAudioPlayer({
+    this.supportsVocalLevel = false,
+    this.acceptsVocalTracks = false,
+  });
+
+  @override
+  bool supportsVocalLevel;
+
+  /// Whether [addVocalTracks] works (an iOS player would).
+  final bool acceptsVocalTracks;
+
+  @override
+  bool get canAddVocalTracks => acceptsVocalTracks;
+  final addedVocalTracks = <(File, File)>[];
+
+  @override
+  double vocalLevel = 1;
+  final vocalLevelCalls = <double>[];
+
   final _positions = StreamController<Duration>.broadcast();
   final _statuses = StreamController<PracticePlaybackStatus>.broadcast();
 
@@ -84,6 +104,23 @@ class FakePracticeAudioPlayer implements PracticeAudioPlayer {
     }
     speedCalls.add(speed);
     _speed = speed;
+  }
+
+  @override
+  Future<void> setVocalLevel(double level) async {
+    vocalLevelCalls.add(level);
+    vocalLevel = level;
+  }
+
+  @override
+  Future<bool> addVocalTracks({
+    required File vocals,
+    required File instrumental,
+  }) async {
+    if (!acceptsVocalTracks) return false;
+    addedVocalTracks.add((vocals, instrumental));
+    supportsVocalLevel = true;
+    return true;
   }
 
   @override

@@ -19,8 +19,8 @@ void main() {
       final player = _RecordingAudioPlayer();
       File? receivedAudio;
       final factory = PracticeSessionFactory(
-        audioPlayerFactory: (file) {
-          receivedAudio = file;
+        audioPlayerFactory: (session) {
+          receivedAudio = session.audioFile;
           return player;
         },
       );

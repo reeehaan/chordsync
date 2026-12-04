@@ -167,8 +167,8 @@ void main() {
         home: PracticeScreen(
           analyzedSession: session,
           sessionFactory: PracticeSessionFactory(
-            audioPlayerFactory: (file) {
-              playerFile = file;
+            audioPlayerFactory: (session) {
+              playerFile = session.audioFile;
               return player;
             },
           ),

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:just_audio/just_audio.dart';
 
@@ -13,11 +14,31 @@ abstract interface class PracticeAudioPlayer {
   PracticePlaybackStatus get status;
   double get speed;
 
+  /// Whether this song's vocals can be turned up and down.
+  bool get supportsVocalLevel;
+
+  /// How loud the vocals are: 0 muted, 1 as recorded.
+  double get vocalLevel;
+
   Future<void> load();
   Future<void> play();
   Future<void> pause();
   Future<void> seek(Duration position);
   Future<void> setSpeed(double speed);
+
+  /// Sets the vocal volume; ignored when [supportsVocalLevel] is false.
+  Future<void> setVocalLevel(double level);
+
+  /// Whether [addVocalTracks] can work here (iOS, not yet on the tracks).
+  bool get canAddVocalTracks;
+
+  /// Gives the player the song's vocal tracks once they have been downloaded,
+  /// so the vocals can be turned up and down without restarting the song.
+  /// Returns false when this player can't use them.
+  Future<bool> addVocalTracks({
+    required File vocals,
+    required File instrumental,
+  });
   Future<void> dispose();
 }
 
@@ -56,6 +77,16 @@ class JustAudioPracticeAudioPlayer implements PracticeAudioPlayer {
 
   @override
   double get speed => _player.speed;
+
+  /// One mixed file: the vocals can't be separated.
+  @override
+  bool get supportsVocalLevel => false;
+
+  @override
+  double get vocalLevel => 1;
+
+  @override
+  bool get canAddVocalTracks => false;
 
   @override
   Future<void> load() async {
@@ -121,6 +152,15 @@ class JustAudioPracticeAudioPlayer implements PracticeAudioPlayer {
       rethrow;
     }
   }
+
+  @override
+  Future<void> setVocalLevel(double level) async {}
+
+  @override
+  Future<bool> addVocalTracks({
+    required File vocals,
+    required File instrumental,
+  }) async => false;
 
   @override
   Future<void> dispose() async {

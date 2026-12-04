@@ -43,6 +43,8 @@ dependencies:
   wakelock_plus: ^1.8.2
   flutter_secure_storage: ^11.2.0
   record: ^7.2.0
+  vocal_mix:
+    path: packages/vocal_mix
 
 dev_dependencies:
   flutter_test:
